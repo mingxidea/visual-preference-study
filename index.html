@@ -329,7 +329,8 @@
   <span class="pill" id="reviewerTag">评审：—</span>
   <span class="pill" id="progressPill">已完成 0 / 0</span>
   <button class="btn" id="helpBtn" type="button">评分说明</button>
-  <button class="btn btn-accent" id="exportTopBtn" type="button">导出答卷 CSV</button>
+  <button class="btn" id="exportTopBtn" type="button">导出 CSV 备份</button>
+  <button class="btn btn-accent" id="submitTopBtn" type="button">在线提交答卷</button>
 </header>
 
 <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
@@ -365,7 +366,8 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="nextMissingBtn" type="button">跳到下一张未完成</button>
         <button class="btn btn-primary" id="nextBottomBtn" type="button">确认并下一张 →</button>
-        <button class="btn btn-accent" id="exportBtn" type="button">导出答卷 CSV</button>
+        <button class="btn" id="exportBtn" type="button">导出 CSV 备份</button>
+        <button class="btn btn-accent" id="submitBtn" type="button">在线提交答卷</button>
       </div>
     </div>
   </section>
@@ -378,7 +380,7 @@
     <ul>
       <li><strong>只看当前画面</strong>：请根据色彩、线条、质感、形体与构图打分；不考虑题材限制。</li>
       <li><strong>无默认锚点</strong>：每项初始均未选中，需手动点击 1–10 分按钮。</li>
-      <li><strong>自动存档</strong>：答案实时保存在本地浏览器中，可安全刷新或分段完成；全部完成后请点击「导出答卷 CSV」并发送给研究者。</li>
+      <li><strong>自动存档</strong>：答案实时保存在本地浏览器中，可安全刷新或分段完成；全部完成后请点击「在线提交答卷」直接提交给研究者（也可点击「导出 CSV 备份」保存本地副本）。</li>
       <li><strong>质量校验</strong>：问卷中含少量指令核验题，请留意题目上方提示框。</li>
     </ul>
     <div class="field-row">
@@ -647,7 +649,7 @@ function tryAdvance() {
     setStatus('已保存，进入下一张。', false);
     moveTo(state.idx + 1);
   } else {
-    setStatus('已是最后一张！全部完成后请点击「导出答卷 CSV」。', false);
+    setStatus('已是最后一张！全部完成后请点击「在线提交答卷」。', false);
   }
 }
 
@@ -659,20 +661,20 @@ function jumpToNextMissing() {
       return;
     }
   }
-  setStatus('全部题目均已完成！请点击「导出答卷 CSV」。', false);
+  setStatus('全部题目均已完成！请点击「在线提交答卷」。', false);
 }
 
 function sanitizePid(raw) {
   return raw.trim().replace(/[,\r\n"\\/\s]+/g, '_').slice(0, 40);
 }
 
-function exportCSV() {
-  recordElapsed();
-  saveState();
-  const done = completedCount();
-  if (done < trials.length) {
-    const proceed = confirm(`当前已完成 ${done} / ${trials.length} 张图，仍有 ${trials.length - done} 张未完成。确定现在导出部分答卷吗？`);
-    if (!proceed) return;
+const SUBMIT_ENDPOINT = 'https://visual-preference-submit.1274506060.workers.dev/submit';
+
+function buildCSVData() {
+  if (!state.participant_id) {
+    state.participant_id = genAnonId();
+    byId('reviewerTag').textContent = '评审：' + state.participant_id;
+    saveState();
   }
   const header = ['study_id', 'participant_id', 'trial_id', 'elapsed_ms', ...PERSONAS.map(p => p.key)];
   const rows = [header];
@@ -689,7 +691,21 @@ function exportCSV() {
       ...vals
     ]);
   }
-  const csvText = rows.map(row => row.join(',')).join('\r\n') + '\r\n';
+  return {
+    csvText: rows.map(row => row.join(',')).join('\r\n') + '\r\n',
+    rowCount: rows.length - 1
+  };
+}
+
+function exportCSV() {
+  recordElapsed();
+  saveState();
+  const done = completedCount();
+  if (done < trials.length) {
+    const proceed = confirm(`当前已完成 ${done} / ${trials.length} 张图，仍有 ${trials.length - done} 张未完成。确定现在导出部分答卷吗？`);
+    if (!proceed) return;
+  }
+  const { csvText, rowCount } = buildCSVData();
   const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -697,7 +713,52 @@ function exportCSV() {
   a.download = `human_preference_responses_${state.participant_id}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus(`已导出 ${rows.length - 1} 条记录至 CSV。`, false);
+  setStatus(`已导出 ${rowCount} 条记录至本地 CSV。`, false);
+}
+
+let isSubmitting = false;
+async function submitOnline() {
+  if (isSubmitting) return;
+  recordElapsed();
+  saveState();
+  const done = completedCount();
+  if (done < trials.length) {
+    const proceed = confirm(`当前已完成 ${done} / ${trials.length} 张图，仍有 ${trials.length - done} 张未完成。确定现在提交部分答卷吗？`);
+    if (!proceed) return;
+  }
+  const { csvText, rowCount } = buildCSVData();
+  if (rowCount === 0) {
+    setStatus('暂无可提交的评分记录，请先完成打分。', true);
+    return;
+  }
+  isSubmitting = true;
+  const btns = [byId('submitBtn'), byId('submitTopBtn')];
+  btns.forEach(b => { b.disabled = true; b.textContent = '正在提交…'; });
+  setStatus('正在将答卷安全上传至服务器，请稍候…', false);
+  try {
+    const res = await fetch(SUBMIT_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        study_id: STUDY_DATA.study_id,
+        participant_id: state.participant_id,
+        completed_count: done,
+        total_count: trials.length,
+        csv: csvText
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    setStatus(`提交成功！已上传 ${rowCount} 条评分记录（编号：${state.participant_id}），感谢您的参与！`, false);
+    alert(`提交成功！\n已成功上传 ${rowCount} 条评分记录（作答编号：${state.participant_id}）。\n感谢您的参与，现在可以关闭页面。`);
+  } catch (err) {
+    setStatus(`在线提交失败（${err.message || '网络异常'}），请重试或点击「导出 CSV 备份」保存本地文件。`, true);
+  } finally {
+    isSubmitting = false;
+    btns.forEach(b => { b.disabled = false; b.textContent = '在线提交答卷'; });
+  }
 }
 
 function init() {
@@ -728,6 +789,8 @@ function init() {
   sel.onchange = () => moveTo(Number(sel.value));
   byId('exportBtn').onclick = exportCSV;
   byId('exportTopBtn').onclick = exportCSV;
+  byId('submitBtn').onclick = submitOnline;
+  byId('submitTopBtn').onclick = submitOnline;
 
   byId('imgBox').onclick = () => {
     byId('lightboxImg').src = byId('trialImg').src;
