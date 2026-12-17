@@ -1,0 +1,744 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图像视觉偏好主观评分</title>
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --card: #ffffff;
+    --ink: #1b2626;
+    --muted: #5a6a69;
+    --border: #d8d5cc;
+    --accent: #d35400;
+    --accent-soft: #fdf0e6;
+    --teal: #175d56;
+    --warn-bg: #fff6db;
+    --warn-border: #d99b00;
+    --danger: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto;
+    padding: 14px 2vw 28px;
+    max-width: 1760px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  header h1 { margin: 0 auto 0 0; font-size: 20px; font-weight: 700; }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+  .btn {
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    background: var(--card);
+    color: var(--ink);
+    border: 1px solid #6b7d7a;
+    border-radius: 7px;
+    padding: 7px 13px;
+    cursor: pointer;
+    transition: background .12s, border-color .12s, color .12s;
+  }
+  .btn:hover:not(:disabled) { background: #efede6; }
+  .btn:disabled { opacity: .42; cursor: not-allowed; }
+  .btn-primary {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+  }
+  .btn-primary:hover:not(:disabled) { background: #124943; }
+  .btn-accent {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .btn-accent:hover:not(:disabled) { background: #b84700; }
+  select {
+    font: inherit;
+    font-size: 14px;
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid #6b7d7a;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .progress-wrap {
+    width: 100%;
+    height: 6px;
+    background: #e3e0d6;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .progress-bar {
+    height: 100%;
+    width: 0%;
+    background: var(--teal);
+    transition: width .2s ease;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(340px, 44%) 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .viewer-pane {
+    position: sticky;
+    top: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .viewer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .img-box {
+    background: #ebe9e2;
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 360px;
+    max-height: 68vh;
+    cursor: zoom-in;
+  }
+  .img-box img {
+    display: block;
+    max-width: 100%;
+    max-height: 68vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .viewer-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .scale-legend {
+    margin-top: 10px;
+    padding: 8px 10px;
+    background: #f9f8f4;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  .scale-legend strong { color: var(--ink); }
+  .rating-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .task-banner {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--teal);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  .task-banner.override {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    border-left-width: 5px;
+    font-weight: 600;
+  }
+  .persona-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .persona-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 9px 12px;
+    transition: border-color .15s, background .15s;
+  }
+  .persona-card.missing {
+    border-color: var(--danger);
+    background: #fff5f5;
+  }
+  .persona-card.done {
+    border-color: #b7cfc9;
+  }
+  .persona-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .persona-name { font-weight: 700; font-size: 15px; }
+  .persona-summary { font-size: 13px; color: var(--muted); flex: 1; min-width: 180px; }
+  .persona-val {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--teal);
+    min-width: 44px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .info-toggle {
+    font-size: 12px;
+    color: var(--teal);
+    background: transparent;
+    border: 1px solid #bfd3cf;
+    border-radius: 5px;
+    padding: 1px 7px;
+    cursor: pointer;
+  }
+  .persona-detail {
+    display: none;
+    margin: 5px 0 8px;
+    padding: 7px 10px;
+    background: #f6f8f7;
+    border-radius: 6px;
+    font-size: 12.5px;
+    color: #2f3e3d;
+  }
+  .persona-detail.open { display: block; }
+  .score-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 5px;
+  }
+  .score-btn {
+    height: 34px;
+    border: 1px solid #c9c6bc;
+    border-radius: 6px;
+    background: #faf9f6;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    transition: all .1s;
+  }
+  .score-btn:hover {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .score-btn[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 1px 4px rgba(211, 84, 0, .28);
+  }
+  .bottom-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    padding: 10px 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  #statusMsg {
+    font-size: 13.5px;
+    color: var(--muted);
+    min-height: 20px;
+  }
+  #statusMsg.err { color: var(--danger); font-weight: 600; }
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(18, 24, 24, .72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1000;
+  }
+  .modal-backdrop.hidden { display: none; }
+  .modal-card {
+    background: var(--card);
+    border-radius: 12px;
+    max-width: 720px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 22px 24px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .25);
+  }
+  .modal-card h2 { margin-top: 0; font-size: 20px; }
+  .field-row { margin: 12px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .field-row input {
+    flex: 1;
+    min-width: 220px;
+    padding: 8px 10px;
+    border: 1px solid #8fa09d;
+    border-radius: 7px;
+    font: inherit;
+  }
+  .lightbox-img {
+    max-width: 94vw;
+    max-height: 90vh;
+    border-radius: 6px;
+    background: #111;
+    cursor: zoom-out;
+  }
+  @media (max-width: 980px) {
+    .workspace { grid-template-columns: 1fr; }
+    .viewer-pane { position: static; }
+    .img-box { min-height: 240px; max-height: 46vh; }
+    .img-box img { max-height: 46vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>图像视觉偏好主观评分</h1>
+  <span class="pill" id="reviewerTag">评审：—</span>
+  <span class="pill" id="progressPill">已完成 0 / 0</span>
+  <button class="btn" id="helpBtn" type="button">评分说明</button>
+  <button class="btn btn-accent" id="exportTopBtn" type="button">导出答卷 CSV</button>
+</header>
+
+<div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+<div class="workspace">
+  <section class="viewer-pane">
+    <div class="viewer-head">
+      <span id="trialLabel">第 1 / 67 张</span>
+      <span>点击图片可放大查看细节</span>
+    </div>
+    <div class="img-box" id="imgBox" title="点击放大">
+      <img id="trialImg" alt="待评价图像">
+    </div>
+    <div class="viewer-nav">
+      <button class="btn" id="prevBtn" type="button">← 上一张</button>
+      <select id="jumpSel" aria-label="跳转至指定图片"></select>
+      <button class="btn btn-primary" id="nextBtn" type="button">下一张 →</button>
+    </div>
+    <div class="scale-legend">
+      <strong>1–10 分共同量表：</strong>
+      1–2 几乎无吸引 · 3–4 仅局部有亮点 · 5–6 有得有失 · 7–8 整体较喜欢/愿收藏 · 9–10 高度契合可作代表。
+      <br>仅依据当前可见画面打分；人物、风景、动物或静物均可获得高分。
+    </div>
+  </section>
+
+  <section class="rating-pane">
+    <div class="task-banner" id="taskBanner">
+      请代入以下 <strong>10 类视觉口味观众</strong>，分别判断：「按这位观众的口味，他/她有多喜欢这张图当前的呈现方式？」（10 项均需评分）
+    </div>
+    <div class="persona-grid" id="personaGrid"></div>
+    <div class="bottom-actions">
+      <span id="statusMsg" role="status">进度自动保存在本地浏览器，可随时暂停并在同浏览器恢复。</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="nextMissingBtn" type="button">跳到下一张未完成</button>
+        <button class="btn btn-primary" id="nextBottomBtn" type="button">确认并下一张 →</button>
+        <button class="btn btn-accent" id="exportBtn" type="button">导出答卷 CSV</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop" id="introModal">
+  <div class="modal-card">
+    <h2>欢迎参与图像视觉偏好主观评分</h2>
+    <p>本问卷共有 <strong><span id="introTotal">67</span> 张图</strong>，预计耗时约 <strong>25–35 分钟</strong>。每张图需要您站在 <strong>10 种不同视觉偏好观众</strong> 的角度，分别给出 <strong>1–10 分</strong>的喜爱程度。</p>
+    <ul>
+      <li><strong>只看当前画面</strong>：请根据色彩、线条、质感、形体与构图打分；不考虑题材限制。</li>
+      <li><strong>无默认锚点</strong>：每项初始均未选中，需手动点击 1–10 分按钮。</li>
+      <li><strong>自动存档</strong>：答案实时保存在本地浏览器中，可安全刷新或分段完成；全部完成后请点击「导出答卷 CSV」并发送给研究者。</li>
+      <li><strong>质量校验</strong>：问卷中含少量指令核验题，请留意题目上方提示框。</li>
+    </ul>
+    <div class="field-row">
+      <label for="pidInput"><strong>您的编号或昵称（可选，留空自动匿名）：</strong></label>
+      <input id="pidInput" type="text" maxlength="40" placeholder="例如：reviewer01（仅用于区分答卷）">
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
+      <button class="btn btn-primary" id="startBtn" type="button">开始评分</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop hidden" id="lightboxModal">
+  <img class="lightbox-img" id="lightboxImg" alt="放大预览">
+</div>
+
+<script>
+const STUDY_DATA = {"study_id":"598cf7fd818febf44ad9","trials":[{"trial_id":"Q001","image":"media/9713beb646564ade23e2cb79.jpg"},{"trial_id":"Q002","image":"media/cd447d0343880508d691ac72.jpg"},{"trial_id":"Q003","image":"media/1905ba8a4864b1341543a88c.jpg"},{"trial_id":"Q004","image":"media/b309f0dcffa4117d6e7f5239.jpg"},{"trial_id":"Q005","image":"media/8be5cf3fb6b3519723c74fb8.jpg"},{"trial_id":"Q006","image":"media/8d55f0b0468ea1e06278161d.jpg"},{"trial_id":"Q007","image":"media/82caf2b516ef3ede137a9388.jpg"},{"trial_id":"Q008","image":"media/7b899bb94b3b8ef7db95e69b.jpg"},{"trial_id":"Q009","image":"media/d2ade62b9ac97c3ca1b11348.jpg"},{"trial_id":"Q010","image":"media/a332fe6e4f206e16502d3a10.jpg"},{"trial_id":"Q011","image":"media/c56c556eda454baede4412bf.jpg"},{"trial_id":"Q012","image":"media/1993ea85955506ef1f869802.jpg"},{"trial_id":"Q013","image":"media/a341792499e335abe1f9df06.jpg"},{"trial_id":"Q014","image":"media/5619976d4ed2e2dbc7d2bec3.jpg"},{"trial_id":"Q015","image":"media/1c1939049157eccdc7c7a4f9.jpg"},{"trial_id":"Q016","image":"media/faded7533452d5894fe7f6a9.jpg"},{"trial_id":"Q017","image":"media/fe298bd1272e53e1b8e884eb.jpg"},{"trial_id":"Q018","image":"media/1db7e916cf788f408d4c614d.jpg"},{"trial_id":"Q019","image":"media/83c8bcad94b6054a44576e46.jpg"},{"trial_id":"Q020","image":"media/e741ac6327e5c6fc958ce4d2.jpg"},{"trial_id":"Q021","image":"media/09bec4d3d7c5da5c51b5b87f.jpg"},{"trial_id":"Q022","image":"media/2150c6cb8cd57760e5b074bd.jpg","prompt_override":"【质量校验题】请将本题全部 10 个观众口味均选择 3 分，用于确认您正在认真阅读并作答。"},{"trial_id":"Q023","image":"media/b4ca174705484f024768e355.jpg"},{"trial_id":"Q024","image":"media/b29a41d89577e121db98a623.jpg"},{"trial_id":"Q025","image":"media/7d4534d26e9beee7b36e13fe.jpg"},{"trial_id":"Q026","image":"media/48d9a6af2dcaf618c800a6cb.jpg"},{"trial_id":"Q027","image":"media/9cc7726ee69eb21f5ede657c.jpg"},{"trial_id":"Q028","image":"media/9dc6c119d022c7099e49e579.jpg"},{"trial_id":"Q029","image":"media/9713beb646564ade23e2cb79.jpg"},{"trial_id":"Q030","image":"media/4ea833930f1ce42763199a0d.jpg"},{"trial_id":"Q031","image":"media/512c8066d88fa8f682b7035f.jpg"},{"trial_id":"Q032","image":"media/4ac09d797fed58073c4b8348.jpg"},{"trial_id":"Q033","image":"media/de301d391986c67db04b47b9.jpg"},{"trial_id":"Q034","image":"media/1d3b75e6bea7e063170b47b4.jpg"},{"trial_id":"Q035","image":"media/1873a895faa44d73f704f134.jpg"},{"trial_id":"Q036","image":"media/1905ba8a4864b1341543a88c.jpg"},{"trial_id":"Q037","image":"media/a494019f7e01ca5a22d22373.jpg"},{"trial_id":"Q038","image":"media/21380e63542d35237c514983.jpg"},{"trial_id":"Q039","image":"media/43b3f80794ed23d605c93930.jpg"},{"trial_id":"Q040","image":"media/34585a57890654ac8fb97152.jpg"},{"trial_id":"Q041","image":"media/df5b7ad71180a238440b7232.jpg"},{"trial_id":"Q042","image":"media/c317856cbb4a8f7ead9e4a79.jpg"},{"trial_id":"Q043","image":"media/0df2a87b61ffa5369c27f3a3.jpg"},{"trial_id":"Q044","image":"media/7b72a2ab949a9330b0a6fc82.jpg"},{"trial_id":"Q045","image":"media/d80daa643f2166a05c036c5e.jpg"},{"trial_id":"Q046","image":"media/bd64d446a68495dcce84160d.jpg","prompt_override":"【质量校验题】请将「7. 油画厚涂」设为 9 分，其余 9 项均设为 2 分。"},{"trial_id":"Q047","image":"media/c74aa06dd58f3bcbd715c215.jpg"},{"trial_id":"Q048","image":"media/ee67ba454ac1fe2dc03a881b.jpg"},{"trial_id":"Q049","image":"media/8c538a35051e754c493e4f48.jpg"},{"trial_id":"Q050","image":"media/42477c109f6de3e95c967bd3.jpg"},{"trial_id":"Q051","image":"media/66a40f65e7019f6df5328de2.jpg"},{"trial_id":"Q052","image":"media/68b5f06f279325a0d568460b.jpg"},{"trial_id":"Q053","image":"media/47dd06b132a69ee9dd68f036.jpg"},{"trial_id":"Q054","image":"media/d2426b0064cbb842cfdd8681.jpg"},{"trial_id":"Q055","image":"media/e988debe6b2682a66fd5e34a.jpg"},{"trial_id":"Q056","image":"media/3331b12287db55ab92ba288f.jpg"},{"trial_id":"Q057","image":"media/576b94009889b188f8b2ca34.jpg"},{"trial_id":"Q058","image":"media/8049074d0f301acdea1cd053.jpg"},{"trial_id":"Q059","image":"media/7c302b43393d71958625a829.jpg"},{"trial_id":"Q060","image":"media/43b3f80794ed23d605c93930.jpg"},{"trial_id":"Q061","image":"media/f4fc2ea0adec9e2be875f8cc.jpg"},{"trial_id":"Q062","image":"media/b0b2c80ab22066da6d85ee74.jpg"},{"trial_id":"Q063","image":"media/c62f0c714288d0964f96b64d.jpg"},{"trial_id":"Q064","image":"media/4ac09d797fed58073c4b8348.jpg"},{"trial_id":"Q065","image":"media/71dd40c9896b5517c0614d48.jpg"},{"trial_id":"Q066","image":"media/4aad4c9529d1c606a1eb413b.jpg"},{"trial_id":"Q067","image":"media/8be5cf3fb6b3519723c74fb8.jpg"}]};
+const PERSONAS = [
+  {
+    key: 'Vector',
+    name: '矢量扁平',
+    summary: '干净连贯的路径、清楚的色块边界、简洁秩序与平面构图',
+    detail: '偏好少量干净连贯的路径、边界清楚的色块与节奏鲜明的轮廓；剪纸平面拼接、现代海报或克制漫画也加分；颗粒感与写实笔触会降低吸引力。'
+  },
+  {
+    key: 'Pop_Art',
+    name: '波普艺术',
+    summary: '高饱和鲜明色块、强对比补色、粗轮廓与广告/漫画式视觉冲击',
+    detail: '偏好亮而明确的色块、强烈补色对比、强轮廓、网点印刷感与戏剧化构图；若色彩堆砌却无主次则扣分。'
+  },
+  {
+    key: 'LEGO',
+    name: '积木拼装',
+    summary: '几何块面、规则凸点/接缝、硬塑料光泽与微缩组装逻辑',
+    detail: '偏好一眼能看出拼装逻辑的几何块面、凸点、接缝、微缩立体感与带光泽的硬表面材质；晕染或松散笔触会减分。'
+  },
+  {
+    key: 'Line',
+    name: '线描勾勒',
+    summary: '提按疏密变化的线条轮廓、排线质感、留白与动态结构',
+    detail: '偏好以线条交代形体、结构与动势的画面；有节奏的排线、留白和轻淡设色均加分，重在轮廓清晰与空间秩序。'
+  },
+  {
+    key: 'Poly',
+    name: '低多边形',
+    summary: '棱角分明的折面与切角、平涂色面表达体积与光影转折',
+    detail: '偏好把形体提炼成清楚的大面、折线与转角，用少量平涂块面交代光影与体积；细碎杂乱纹理会削弱兴趣。'
+  },
+  {
+    key: 'Origami',
+    name: '折纸立体',
+    summary: '纸张折线转折、哑光纸面质感、多层纸片遮挡与干净几何边',
+    detail: '偏好纸在折线处转向带来的明暗差、哑光纸感、长短折边与层叠遮挡关系；亮面塑料或过度拥挤背景会减分。'
+  },
+  {
+    key: 'Oil_Painting',
+    name: '油画厚涂',
+    summary: '可见笔触质感、明暗冷暖层次、厚重与薄透颜料叠加的立体光影',
+    detail: '偏好宽窄有变化的笔触、冷暖明暗交界、层叠铺色感及主次分明的焦点虚实；机械平涂或轮廓处处生硬会减分。'
+  },
+  {
+    key: '3D_Chibi',
+    name: '3D Q版萌系',
+    summary: '立体圆润玩偶感、紧凑饱满的萌化头身比与光滑精致材质',
+    detail: '偏好立体微缩玩偶感、紧凑圆润的萌化比例、生动表情与清晰柔和的光影塑形；整体干瘪或写实冷硬会减分。'
+  },
+  {
+    key: 'Rick_Morty',
+    name: '怪诞美漫',
+    summary: '深色粗轮廓、平涂中跳出荧光/酸绿撞色、夸张荒诞表情与复古科幻感',
+    detail: '偏好深色轮廓勾出的简洁形体、亮色撞色（如酸绿/紫蓝）、夸张而克制的古怪表情与荒诞科幻反差；柔糯粉彩写实一般不讨喜。'
+  },
+  {
+    key: 'Ghibli',
+    name: '吉卜力手绘',
+    summary: '有呼吸感的手绘轮廓、水彩/水粉空气感、层次丰富的天空植物与温暖情绪',
+    detail: '偏好自然有呼吸感的手绘线、水彩水粉般通透的背景与光影层次、温和日常情绪；对刺眼霓虹或塑料反光较冷淡。'
+  }
+];
+
+const byId = id => document.getElementById(id);
+const trials = STUDY_DATA.trials;
+const storeKey = 'pref-study-v1-' + STUDY_DATA.study_id;
+
+function genAnonId() {
+  const bytes = new Uint8Array(10);
+  crypto.getRandomValues(bytes);
+  return 'anon-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+}
+
+let state = { participant_id: '', idx: 0, responses: {}, elapsed: {} };
+try {
+  const raw = JSON.parse(localStorage.getItem(storeKey) || 'null');
+  if (raw && typeof raw === 'object') {
+    state.participant_id = typeof raw.participant_id === 'string' ? raw.participant_id : '';
+    state.idx = Math.min(Math.max(0, Number(raw.idx) || 0), trials.length - 1);
+    state.responses = raw.responses || {};
+    state.elapsed = raw.elapsed || {};
+  }
+} catch (e) {}
+
+let screenEnteredAt = Date.now();
+function recordElapsed() {
+  const tid = trials[state.idx].trial_id;
+  const dt = Math.max(0, Date.now() - screenEnteredAt);
+  state.elapsed[tid] = (state.elapsed[tid] || 0) + dt;
+  screenEnteredAt = Date.now();
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(storeKey, JSON.stringify(state));
+  } catch (e) {
+    setStatus('浏览器本地存储不可用，请注意随时导出 CSV 备份。', true);
+  }
+}
+
+function setStatus(text, isErr = false) {
+  const el = byId('statusMsg');
+  el.textContent = text;
+  el.className = isErr ? 'err' : '';
+}
+
+function isTrialComplete(tid) {
+  const r = state.responses[tid];
+  if (!r) return false;
+  return PERSONAS.every(p => Number.isInteger(r[p.key]) && r[p.key] >= 1 && r[p.key] <= 10);
+}
+
+function completedCount() {
+  let n = 0;
+  for (const t of trials) {
+    if (isTrialComplete(t.trial_id)) n++;
+  }
+  return n;
+}
+
+function buildPersonaCards() {
+  const grid = byId('personaGrid');
+  grid.innerHTML = '';
+  PERSONAS.forEach((p, pi) => {
+    const card = document.createElement('div');
+    card.className = 'persona-card';
+    card.id = 'card-' + p.key;
+
+    const top = document.createElement('div');
+    top.className = 'persona-top';
+    top.innerHTML = `
+      <span class="persona-name">${pi + 1}. ${p.name}</span>
+      <span class="persona-summary">${p.summary}</span>
+      <button type="button" class="info-toggle" data-detail="${p.key}">细则</button>
+      <span class="persona-val" id="val-${p.key}">未选</span>
+    `;
+    const detail = document.createElement('div');
+    detail.className = 'persona-detail';
+    detail.id = 'detail-' + p.key;
+    detail.textContent = p.detail;
+
+    const row = document.createElement('div');
+    row.className = 'score-row';
+    for (let s = 1; s <= 10; s++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'score-btn';
+      btn.textContent = String(s);
+      btn.dataset.persona = p.key;
+      btn.dataset.score = String(s);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.onclick = () => selectScore(p.key, s);
+      row.appendChild(btn);
+    }
+
+    card.appendChild(top);
+    card.appendChild(detail);
+    card.appendChild(row);
+    grid.appendChild(card);
+  });
+
+  grid.querySelectorAll('.info-toggle').forEach(btn => {
+    btn.onclick = () => {
+      const d = byId('detail-' + btn.dataset.detail);
+      d.classList.toggle('open');
+    };
+  });
+}
+
+function selectScore(personaKey, score) {
+  const tid = trials[state.idx].trial_id;
+  if (!state.responses[tid]) state.responses[tid] = {};
+  state.responses[tid][personaKey] = score;
+  saveState();
+  syncCardUI(personaKey, score);
+  updateProgress();
+  if (isTrialComplete(tid)) {
+    setStatus('当前图片 10 项已全部评完，可点击「下一张」。', false);
+  }
+}
+
+function syncCardUI(personaKey, score) {
+  const card = byId('card-' + personaKey);
+  card.classList.remove('missing');
+  card.classList.toggle('done', Number.isInteger(score));
+  byId('val-' + personaKey).textContent = Number.isInteger(score) ? `${score} 分` : '未选';
+  card.querySelectorAll('.score-btn').forEach(b => {
+    b.setAttribute('aria-pressed', Number(b.dataset.score) === score ? 'true' : 'false');
+  });
+}
+
+function updateProgress() {
+  const done = completedCount();
+  const total = trials.length;
+  byId('progressPill').textContent = `已完成 ${done} / ${total}`;
+  byId('progressBar').style.width = `${Math.round((done / total) * 100)}%`;
+  const sel = byId('jumpSel');
+  for (let i = 0; i < trials.length; i++) {
+    const t = trials[i];
+    const ok = isTrialComplete(t.trial_id);
+    sel.options[i].textContent = `第 ${i + 1} 张 (${ok ? '✓' : '未完'})`;
+  }
+}
+
+function render() {
+  const t = trials[state.idx];
+  const imgEl = byId('trialImg');
+  imgEl.src = typeof EMBEDDED_MEDIA !== 'undefined' ? EMBEDDED_MEDIA[t.image] : t.image;
+  byId('trialLabel').textContent = `第 ${state.idx + 1} / ${trials.length} 张`;
+  byId('jumpSel').value = String(state.idx);
+  byId('prevBtn').disabled = state.idx === 0;
+  byId('nextBtn').disabled = state.idx === trials.length - 1;
+  byId('nextBottomBtn').disabled = state.idx === trials.length - 1;
+
+  const banner = byId('taskBanner');
+  if (t.prompt_override) {
+    banner.className = 'task-banner override';
+    banner.textContent = t.prompt_override;
+  } else {
+    banner.className = 'task-banner';
+    banner.innerHTML = '请代入以下 <strong>10 类视觉口味观众</strong>，分别判断：「按这位观众的口味，他/她有多喜欢这张图当前的呈现方式？」（10 项均需评分）';
+  }
+
+  const r = state.responses[t.trial_id] || {};
+  PERSONAS.forEach(p => syncCardUI(p.key, r[p.key]));
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function moveTo(newIdx) {
+  recordElapsed();
+  state.idx = Math.min(Math.max(0, newIdx), trials.length - 1);
+  saveState();
+  render();
+}
+
+function tryAdvance() {
+  const tid = trials[state.idx].trial_id;
+  const r = state.responses[tid] || {};
+  const missing = PERSONAS.filter(p => !Number.isInteger(r[p.key]));
+  if (missing.length > 0) {
+    missing.forEach(p => byId('card-' + p.key).classList.add('missing'));
+    byId('card-' + missing[0].key).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setStatus(`还有 ${missing.length} 个观众口味未打分，请补全标红项目后再进入下一张。`, true);
+    return;
+  }
+  if (state.idx < trials.length - 1) {
+    setStatus('已保存，进入下一张。', false);
+    moveTo(state.idx + 1);
+  } else {
+    setStatus('已是最后一张！全部完成后请点击「导出答卷 CSV」。', false);
+  }
+}
+
+function jumpToNextMissing() {
+  for (let offset = 1; offset <= trials.length; offset++) {
+    const i = (state.idx + offset) % trials.length;
+    if (!isTrialComplete(trials[i].trial_id)) {
+      moveTo(i);
+      return;
+    }
+  }
+  setStatus('全部题目均已完成！请点击「导出答卷 CSV」。', false);
+}
+
+function sanitizePid(raw) {
+  return raw.trim().replace(/[,\r\n"\\/\s]+/g, '_').slice(0, 40);
+}
+
+function exportCSV() {
+  recordElapsed();
+  saveState();
+  const done = completedCount();
+  if (done < trials.length) {
+    const proceed = confirm(`当前已完成 ${done} / ${trials.length} 张图，仍有 ${trials.length - done} 张未完成。确定现在导出部分答卷吗？`);
+    if (!proceed) return;
+  }
+  const header = ['study_id', 'participant_id', 'trial_id', 'elapsed_ms', ...PERSONAS.map(p => p.key)];
+  const rows = [header];
+  for (const t of trials) {
+    const r = state.responses[t.trial_id];
+    if (!r) continue;
+    const vals = PERSONAS.map(p => (Number.isInteger(r[p.key]) ? String(r[p.key]) : ''));
+    if (vals.every(v => v === '')) continue;
+    rows.push([
+      STUDY_DATA.study_id,
+      state.participant_id,
+      t.trial_id,
+      String(Math.round(state.elapsed[t.trial_id] || 0)),
+      ...vals
+    ]);
+  }
+  const csvText = rows.map(row => row.join(',')).join('\r\n') + '\r\n';
+  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `human_preference_responses_${state.participant_id}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus(`已导出 ${rows.length - 1} 条记录至 CSV。`, false);
+}
+
+function init() {
+  byId('introTotal').textContent = String(trials.length);
+  const sel = byId('jumpSel');
+  trials.forEach((_, i) => sel.add(new Option(`第 ${i + 1} 张`, String(i))));
+  buildPersonaCards();
+
+  if (state.participant_id) {
+    byId('pidInput').value = state.participant_id;
+    byId('reviewerTag').textContent = '评审：' + state.participant_id;
+    byId('introModal').classList.add('hidden');
+  }
+
+  byId('startBtn').onclick = () => {
+    const entered = sanitizePid(byId('pidInput').value);
+    state.participant_id = entered || state.participant_id || genAnonId();
+    byId('reviewerTag').textContent = '评审：' + state.participant_id;
+    saveState();
+    screenEnteredAt = Date.now();
+    byId('introModal').classList.add('hidden');
+  };
+  byId('helpBtn').onclick = () => byId('introModal').classList.remove('hidden');
+  byId('prevBtn').onclick = () => moveTo(state.idx - 1);
+  byId('nextBtn').onclick = tryAdvance;
+  byId('nextBottomBtn').onclick = tryAdvance;
+  byId('nextMissingBtn').onclick = jumpToNextMissing;
+  sel.onchange = () => moveTo(Number(sel.value));
+  byId('exportBtn').onclick = exportCSV;
+  byId('exportTopBtn').onclick = exportCSV;
+
+  byId('imgBox').onclick = () => {
+    byId('lightboxImg').src = byId('trialImg').src;
+    byId('lightboxModal').classList.remove('hidden');
+  };
+  byId('lightboxModal').onclick = () => byId('lightboxModal').classList.add('hidden');
+
+  render();
+}
+
+init();
+</script>
+</body>
+</html>
