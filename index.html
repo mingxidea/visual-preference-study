@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; connect-src https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com; style-src 'unsafe-inline'; script-src 'sha256-v9kP4Rml25CdY2Dg2u2sF/6SslaWb+S4ODihy42hP7A='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; connect-src https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com; style-src 'unsafe-inline'; script-src 'sha256-pFJUiKzSXGV0YI0Zth6QOLm6MaDky22OPutrIiitnOE='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>图像偏好问卷 · 十种画风</title>
 <style>
@@ -26,20 +26,19 @@ p,small,#step{color:var(--muted)}
 small,#step{font-size:13px}
 h1{font-size:clamp(26px,3vw,34px);letter-spacing:.02em;line-height:1.3}
 h2{font-size:18px}
-#intro{padding:22px 0 32px}
-#intro>p{margin:6px 0 16px}
+#intro{max-width:clamp(800px,calc(250vh - 960px),1160px);margin:auto;padding:16px 0}
+#intro>p{margin:6px 0 14px}
 #gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 16px}
 .sample{padding:0;text-align:left;border:none;background:none;border-radius:9px;overflow:hidden;display:block}
-.sample img{display:block;width:100%;aspect-ratio:3/2;border-radius:9px;background:#eaece7;object-fit:contain}
+.sample img{display:block;width:100%;aspect-ratio:1/1;border-radius:9px;background:#eaece7;object-fit:contain}
 .sample b,.sample small{display:block;padding-left:2px}
-.sample b{margin:7px 0 2px;font-size:16px}
+.sample b{margin:5px 0 1px;font-size:16px}
 .sample small{font-size:13px}
-.warm{margin-top:22px;padding:18px 20px;background:var(--pale);border-radius:14px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
-.warm p{font-size:14px;margin-top:3px}
-.options{display:flex;gap:10px;flex-wrap:wrap}
-.options button{border-color:#bfd6cc;font-weight:600}
-#feedback.error,.error{color:var(--error)}
-#footnote{font-size:13px;line-height:1.7}
+.begin{margin-top:16px;padding:13px 18px;background:var(--pale);border-radius:14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.begin p{font-size:14px;margin-top:3px}
+#prefer{flex-shrink:0;min-width:144px;min-height:46px;font-size:16px}
+.error{color:var(--error)}
+#intro #footnote{margin:8px 0 0;font-size:13px;line-height:1.6}
 #progress{width:100%;height:4px;background:#e1e5dd;border-radius:4px}
 #progress i{height:100%;background:var(--green);display:block;border-radius:4px}
 #layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(530px,1.05fr);gap:30px;padding:20px 0 24px;align-items:start}
@@ -75,6 +74,13 @@ dialog::backdrop{background:#102928c4}
 #large{display:block;width:100%;object-fit:contain;max-height:66dvh;margin:12px auto}
 #desc{font-size:15px;max-width:680px}
 #warning{background:#fff0c8;padding:10px}
+@media(min-width:821px) and (max-height:720px){
+ #intro{padding:10px 0}
+ #intro>p{margin:4px 0 10px}
+ #intro h1{font-size:26px}
+ #gallery{row-gap:8px}
+ .begin{margin-top:10px;padding:9px 16px}
+}
 @media(max-width:1050px){
  #layout{grid-template-columns:minmax(0,1fr) minmax(485px,1.2fr);gap:18px}
  #gallery{gap:14px 10px}
@@ -104,8 +110,9 @@ dialog::backdrop{background:#102928c4}
  #intro{padding-top:17px}
  #intro>p{font-size:14px}
  .sample b{font-size:15px}
- .warm{padding:15px}
- .options,.options button{width:100%}
+ .begin{padding:15px;flex-direction:column;align-items:stretch}
+ .begin h2{font-size:17px}
+ #prefer{width:100%}
  .rating{display:block;padding:7px 0 10px}
  .label{gap:6px;font-size:15px}
  .numbers{gap:3px}
@@ -118,22 +125,22 @@ dialog::backdrop{background:#102928c4}
 <div class="wrap">
 <header>
  <div class="brand"><svg viewBox="0 0 32 28" aria-hidden="true"><rect x="0" y="6" width="22" height="22" rx="5" fill="#00665b"/><circle cx="21" cy="11" r="11" fill="#f2b930"/><path d="M11.2 6H17q5 0 5 5v11A11 11 0 0 1 11.2 6" fill="#1a3f3c"/></svg>图像偏好问卷</div>
- <div id="step">热身 · 不计分</div>
+ <div id="step">问卷说明 · 共 23 题</div>
  <button id="resume" hidden>返回评分</button>
 </header>
 <div id="warning" role="alert" hidden>浏览器无法暂存进度，请在当前页面完成并提交答卷。</div>
 <noscript>请使用支持 JavaScript 的浏览器打开本问卷。</noscript>
 <main>
 <section id="intro">
- <h1>同一场漂流，十种画风</h1>
- <p>请想象十类观众，他们各自偏爱下面的一种画风。点图可以放大，了解他们喜欢的细节。例图不代表满分。</p>
+ <h1>十种画风，十类观众</h1>
+ <p>每类观众都偏爱其中一种画风。点击例图可以放大，了解他们喜欢的细节。例图不代表满分。</p>
  <div id="gallery"></div>
- <div class="warm">
-   <div><h2>热身题 · 每看到一张图，你要判断什么？</h2>
-   <p id="feedback" role="status">答对后进入随机分配的一套问卷，只需完成 23 题。</p></div>
-   <div class="options"><button id="identify">它最像哪一种画风</button><button id="prefer">十类观众各有多喜欢它</button></div>
+ <div class="begin">
+   <div><h2>每张图都要按十类观众的喜好打分。</h2>
+   <p id="feedback" role="status">系统随机分配一套问卷，共 23 题。每项评 1–10 分，不同观众可以同分。</p></div>
+   <button class="main" id="prefer">开始作答</button>
  </div>
- <p id="footnote">每张图评 10 项，每项 1–10 分，可以同分。请留意题中提示。浏览器自动暂存进度。分卷时使用随机匿名编号，完成后请在线提交，也可下载 CSV 备份。</p>
+ <p id="footnote">请留意题中提示。浏览器自动暂存进度。分卷时使用随机匿名编号，完成后请在线提交，也可下载 CSV 备份。　<a href="guide/omni/sources.txt" target="_blank" rel="noopener noreferrer" style="color:inherit">例图来源 · Show Lab / OmniConsistency</a></p>
 </section>
 <section id="study" hidden>
  <div id="progress"><i></i></div>
@@ -164,7 +171,7 @@ dialog::backdrop{background:#102928c4}
 </div>
 <script>
 'use strict';
-const {plan,people,guides,photos}={"plan": {"A": ["Q003", "Q006", "Q011", "Q013", "Q018", "Q019", "Q020", "Q024", "Q031", "Q035", "Q038", "Q039", "Q041", "Q044", "Q049", "Q052", "Q054", "Q058", "Q059", "Q065"], "B": ["Q001", "Q005", "Q007", "Q008", "Q010", "Q012", "Q017", "Q023", "Q032", "Q034", "Q037", "Q043", "Q045", "Q047", "Q048", "Q050", "Q053", "Q057", "Q061", "Q063"], "C": ["Q002", "Q004", "Q009", "Q014", "Q015", "Q016", "Q021", "Q025", "Q026", "Q027", "Q028", "Q030", "Q033", "Q040", "Q042", "Q051", "Q055", "Q056", "Q062", "Q066"]}, "people": [{"key": "Vector", "name": "矢量扁平", "detail": "偏好少量干净连贯的路径、边界清楚的色块与节奏鲜明的轮廓；剪纸平面拼接、现代海报或克制漫画也加分；颗粒感与写实笔触会降低吸引力。"}, {"key": "Pop_Art", "name": "波普艺术", "detail": "偏好亮而明确的色块、强烈补色对比、强轮廓、网点印刷感与戏剧化构图；若色彩堆砌却无主次则扣分。"}, {"key": "LEGO", "name": "积木拼装", "detail": "偏好一眼能看出拼装逻辑的几何块面、凸点、接缝、微缩立体感与带光泽的硬表面材质；晕染或松散笔触会减分。"}, {"key": "Line", "name": "线描勾勒", "detail": "偏好以线条交代形体、结构与动势的画面；有节奏的排线、留白和轻淡设色均加分，重在轮廓清晰与空间秩序。"}, {"key": "Poly", "name": "低多边形", "detail": "偏好把形体提炼成清楚的大面、折线与转角，用少量平涂块面交代光影与体积；细碎杂乱纹理会削弱兴趣。"}, {"key": "Origami", "name": "折纸立体", "detail": "偏好纸在折线处转向带来的明暗差、哑光纸感、长短折边与层叠遮挡关系；亮面塑料或过度拥挤背景会减分。"}, {"key": "Oil_Painting", "name": "油画厚涂", "detail": "偏好宽窄有变化的笔触、冷暖明暗交界、层叠铺色感及主次分明的焦点虚实；机械平涂或轮廓处处生硬会减分。"}, {"key": "3D_Chibi", "name": "3D Q版萌系", "detail": "偏好立体微缩玩偶感、紧凑圆润的萌化比例、生动表情与清晰柔和的光影塑形；整体干瘪或写实冷硬会减分。"}, {"key": "Rick_Morty", "name": "怪诞美漫", "detail": "偏好深色轮廓勾出的简洁形体、亮色撞色（如酸绿/紫蓝）、夸张而克制的古怪表情与荒诞科幻反差；柔糯粉彩写实一般不讨喜。"}, {"key": "Ghibli", "name": "吉卜力手绘", "detail": "偏好自然有呼吸感的手绘线、水彩水粉般通透的背景与光影层次、温和日常情绪；对刺眼霓虹或塑料反光较冷淡。"}], "guides": {"Vector": "guide/Vector.png", "Pop_Art": "guide/Pop_Art.png", "LEGO": "guide/LEGO.png", "Line": "guide/Line.png", "Poly": "guide/Poly.png", "Origami": "guide/Origami.png", "Oil_Painting": "guide/Oil_Painting.png", "3D_Chibi": "guide/3D_Chibi.png", "Rick_Morty": "guide/Rick_Morty.png", "Ghibli": "guide/Ghibli.png"}, "photos": {"Q001": "media/9713beb646564ade23e2cb79.jpg", "Q002": "media/cd447d0343880508d691ac72.jpg", "Q003": "media/1905ba8a4864b1341543a88c.jpg", "Q004": "media/b309f0dcffa4117d6e7f5239.jpg", "Q005": "media/8be5cf3fb6b3519723c74fb8.jpg", "Q006": "media/8d55f0b0468ea1e06278161d.jpg", "Q007": "media/82caf2b516ef3ede137a9388.jpg", "Q008": "media/7b899bb94b3b8ef7db95e69b.jpg", "Q009": "media/d2ade62b9ac97c3ca1b11348.jpg", "Q010": "media/a332fe6e4f206e16502d3a10.jpg", "Q011": "media/c56c556eda454baede4412bf.jpg", "Q012": "media/1993ea85955506ef1f869802.jpg", "Q013": "media/a341792499e335abe1f9df06.jpg", "Q014": "media/5619976d4ed2e2dbc7d2bec3.jpg", "Q015": "media/1c1939049157eccdc7c7a4f9.jpg", "Q016": "media/faded7533452d5894fe7f6a9.jpg", "Q017": "media/fe298bd1272e53e1b8e884eb.jpg", "Q018": "media/1db7e916cf788f408d4c614d.jpg", "Q019": "media/83c8bcad94b6054a44576e46.jpg", "Q020": "media/e741ac6327e5c6fc958ce4d2.jpg", "Q021": "media/09bec4d3d7c5da5c51b5b87f.jpg", "Q022": "media/2150c6cb8cd57760e5b074bd.jpg", "Q023": "media/b4ca174705484f024768e355.jpg", "Q024": "media/b29a41d89577e121db98a623.jpg", "Q025": "media/7d4534d26e9beee7b36e13fe.jpg", "Q026": "media/48d9a6af2dcaf618c800a6cb.jpg", "Q027": "media/9cc7726ee69eb21f5ede657c.jpg", "Q028": "media/9dc6c119d022c7099e49e579.jpg", "Q030": "media/4ea833930f1ce42763199a0d.jpg", "Q031": "media/512c8066d88fa8f682b7035f.jpg", "Q032": "media/4ac09d797fed58073c4b8348.jpg", "Q033": "media/de301d391986c67db04b47b9.jpg", "Q034": "media/1d3b75e6bea7e063170b47b4.jpg", "Q035": "media/1873a895faa44d73f704f134.jpg", "Q037": "media/a494019f7e01ca5a22d22373.jpg", "Q038": "media/21380e63542d35237c514983.jpg", "Q039": "media/43b3f80794ed23d605c93930.jpg", "Q040": "media/34585a57890654ac8fb97152.jpg", "Q041": "media/df5b7ad71180a238440b7232.jpg", "Q042": "media/c317856cbb4a8f7ead9e4a79.jpg", "Q043": "media/0df2a87b61ffa5369c27f3a3.jpg", "Q044": "media/7b72a2ab949a9330b0a6fc82.jpg", "Q045": "media/d80daa643f2166a05c036c5e.jpg", "Q047": "media/c74aa06dd58f3bcbd715c215.jpg", "Q048": "media/ee67ba454ac1fe2dc03a881b.jpg", "Q049": "media/8c538a35051e754c493e4f48.jpg", "Q050": "media/42477c109f6de3e95c967bd3.jpg", "Q051": "media/66a40f65e7019f6df5328de2.jpg", "Q052": "media/68b5f06f279325a0d568460b.jpg", "Q053": "media/47dd06b132a69ee9dd68f036.jpg", "Q054": "media/d2426b0064cbb842cfdd8681.jpg", "Q055": "media/e988debe6b2682a66fd5e34a.jpg", "Q056": "media/3331b12287db55ab92ba288f.jpg", "Q057": "media/576b94009889b188f8b2ca34.jpg", "Q058": "media/8049074d0f301acdea1cd053.jpg", "Q059": "media/7c302b43393d71958625a829.jpg", "Q061": "media/f4fc2ea0adec9e2be875f8cc.jpg", "Q062": "media/b0b2c80ab22066da6d85ee74.jpg", "Q063": "media/c62f0c714288d0964f96b64d.jpg", "Q065": "media/71dd40c9896b5517c0614d48.jpg", "Q066": "media/4aad4c9529d1c606a1eb413b.jpg"}};
+const {plan,people,guides,photos}={"plan": {"A": ["Q003", "Q006", "Q011", "Q013", "Q018", "Q019", "Q020", "Q024", "Q031", "Q035", "Q038", "Q039", "Q041", "Q044", "Q049", "Q052", "Q054", "Q058", "Q059", "Q065"], "B": ["Q001", "Q005", "Q007", "Q008", "Q010", "Q012", "Q017", "Q023", "Q032", "Q034", "Q037", "Q043", "Q045", "Q047", "Q048", "Q050", "Q053", "Q057", "Q061", "Q063"], "C": ["Q002", "Q004", "Q009", "Q014", "Q015", "Q016", "Q021", "Q025", "Q026", "Q027", "Q028", "Q030", "Q033", "Q040", "Q042", "Q051", "Q055", "Q056", "Q062", "Q066"]}, "people": [{"key": "Vector", "name": "矢量扁平", "detail": "偏好少量干净连贯的路径、边界清楚的色块与节奏鲜明的轮廓；剪纸平面拼接、现代海报或克制漫画也加分；颗粒感与写实笔触会降低吸引力。"}, {"key": "Pop_Art", "name": "波普艺术", "detail": "偏好亮而明确的色块、强烈补色对比、强轮廓、网点印刷感与戏剧化构图；若色彩堆砌却无主次则扣分。"}, {"key": "LEGO", "name": "积木拼装", "detail": "偏好一眼能看出拼装逻辑的几何块面、凸点、接缝、微缩立体感与带光泽的硬表面材质；晕染或松散笔触会减分。"}, {"key": "Line", "name": "线描勾勒", "detail": "偏好以线条交代形体、结构与动势的画面；有节奏的排线、留白和轻淡设色均加分，重在轮廓清晰与空间秩序。"}, {"key": "Poly", "name": "低多边形", "detail": "偏好把形体提炼成清楚的大面、折线与转角，用少量平涂块面交代光影与体积；细碎杂乱纹理会削弱兴趣。"}, {"key": "Origami", "name": "折纸立体", "detail": "偏好纸在折线处转向带来的明暗差、哑光纸感、长短折边与层叠遮挡关系；亮面塑料或过度拥挤背景会减分。"}, {"key": "Oil_Painting", "name": "油画厚涂", "detail": "偏好宽窄有变化的笔触、冷暖明暗交界、层叠铺色感及主次分明的焦点虚实；机械平涂或轮廓处处生硬会减分。"}, {"key": "3D_Chibi", "name": "3D Q版萌系", "detail": "偏好立体微缩玩偶感、紧凑圆润的萌化比例、生动表情与清晰柔和的光影塑形；整体干瘪或写实冷硬会减分。"}, {"key": "Rick_Morty", "name": "怪诞美漫", "detail": "偏好深色轮廓勾出的简洁形体、亮色撞色（如酸绿/紫蓝）、夸张而克制的古怪表情与荒诞科幻反差；柔糯粉彩写实一般不讨喜。"}, {"key": "Ghibli", "name": "吉卜力手绘", "detail": "偏好自然有呼吸感的手绘线、水彩水粉般通透的背景与光影层次、温和日常情绪；对刺眼霓虹或塑料反光较冷淡。"}], "guides": {"Vector": "guide/omni/Vector.webp", "Pop_Art": "guide/omni/Pop_Art.webp", "LEGO": "guide/omni/LEGO.webp", "Line": "guide/omni/Line.webp", "Poly": "guide/omni/Poly.webp", "Origami": "guide/omni/Origami.webp", "Oil_Painting": "guide/omni/Oil_Painting.webp", "3D_Chibi": "guide/omni/3D_Chibi.webp", "Rick_Morty": "guide/omni/Rick_Morty.webp", "Ghibli": "guide/omni/Ghibli.webp"}, "photos": {"Q001": "media/9713beb646564ade23e2cb79.jpg", "Q002": "media/cd447d0343880508d691ac72.jpg", "Q003": "media/1905ba8a4864b1341543a88c.jpg", "Q004": "media/b309f0dcffa4117d6e7f5239.jpg", "Q005": "media/8be5cf3fb6b3519723c74fb8.jpg", "Q006": "media/8d55f0b0468ea1e06278161d.jpg", "Q007": "media/82caf2b516ef3ede137a9388.jpg", "Q008": "media/7b899bb94b3b8ef7db95e69b.jpg", "Q009": "media/d2ade62b9ac97c3ca1b11348.jpg", "Q010": "media/a332fe6e4f206e16502d3a10.jpg", "Q011": "media/c56c556eda454baede4412bf.jpg", "Q012": "media/1993ea85955506ef1f869802.jpg", "Q013": "media/a341792499e335abe1f9df06.jpg", "Q014": "media/5619976d4ed2e2dbc7d2bec3.jpg", "Q015": "media/1c1939049157eccdc7c7a4f9.jpg", "Q016": "media/faded7533452d5894fe7f6a9.jpg", "Q017": "media/fe298bd1272e53e1b8e884eb.jpg", "Q018": "media/1db7e916cf788f408d4c614d.jpg", "Q019": "media/83c8bcad94b6054a44576e46.jpg", "Q020": "media/e741ac6327e5c6fc958ce4d2.jpg", "Q021": "media/09bec4d3d7c5da5c51b5b87f.jpg", "Q022": "media/2150c6cb8cd57760e5b074bd.jpg", "Q023": "media/b4ca174705484f024768e355.jpg", "Q024": "media/b29a41d89577e121db98a623.jpg", "Q025": "media/7d4534d26e9beee7b36e13fe.jpg", "Q026": "media/48d9a6af2dcaf618c800a6cb.jpg", "Q027": "media/9cc7726ee69eb21f5ede657c.jpg", "Q028": "media/9dc6c119d022c7099e49e579.jpg", "Q030": "media/4ea833930f1ce42763199a0d.jpg", "Q031": "media/512c8066d88fa8f682b7035f.jpg", "Q032": "media/4ac09d797fed58073c4b8348.jpg", "Q033": "media/de301d391986c67db04b47b9.jpg", "Q034": "media/1d3b75e6bea7e063170b47b4.jpg", "Q035": "media/1873a895faa44d73f704f134.jpg", "Q037": "media/a494019f7e01ca5a22d22373.jpg", "Q038": "media/21380e63542d35237c514983.jpg", "Q039": "media/43b3f80794ed23d605c93930.jpg", "Q040": "media/34585a57890654ac8fb97152.jpg", "Q041": "media/df5b7ad71180a238440b7232.jpg", "Q042": "media/c317856cbb4a8f7ead9e4a79.jpg", "Q043": "media/0df2a87b61ffa5369c27f3a3.jpg", "Q044": "media/7b72a2ab949a9330b0a6fc82.jpg", "Q045": "media/d80daa643f2166a05c036c5e.jpg", "Q047": "media/c74aa06dd58f3bcbd715c215.jpg", "Q048": "media/ee67ba454ac1fe2dc03a881b.jpg", "Q049": "media/8c538a35051e754c493e4f48.jpg", "Q050": "media/42477c109f6de3e95c967bd3.jpg", "Q051": "media/66a40f65e7019f6df5328de2.jpg", "Q052": "media/68b5f06f279325a0d568460b.jpg", "Q053": "media/47dd06b132a69ee9dd68f036.jpg", "Q054": "media/d2426b0064cbb842cfdd8681.jpg", "Q055": "media/e988debe6b2682a66fd5e34a.jpg", "Q056": "media/3331b12287db55ab92ba288f.jpg", "Q057": "media/576b94009889b188f8b2ca34.jpg", "Q058": "media/8049074d0f301acdea1cd053.jpg", "Q059": "media/7c302b43393d71958625a829.jpg", "Q061": "media/f4fc2ea0adec9e2be875f8cc.jpg", "Q062": "media/b0b2c80ab22066da6d85ee74.jpg", "Q063": "media/c62f0c714288d0964f96b64d.jpg", "Q065": "media/71dd40c9896b5517c0614d48.jpg", "Q066": "media/4aad4c9529d1c606a1eb413b.jpg"}};
 const $=id=>document.getElementById(id);
 const version='vp60-short-v1';
 const storeKey='survey-online-'+version;
@@ -313,21 +320,14 @@ function gallery(){
   screen('intro');
   $('step').hidden=true;
   $('resume').hidden=false;
-  $('identify').hidden=true;
   $('prefer').textContent='返回第 '+(state.idx+1)+' 题';
-  $('feedback').textContent='每类观众各有多喜欢它。可以给出相同的分数。';
-  document.querySelector('.warm h2').textContent='记住每类观众的喜好了吗？';
+  $('feedback').textContent='每项评 1–10 分，不同观众可以同分。';
   $('footnote').hidden=true;
 }
-$('identify').onclick=()=>{
-  $('feedback').textContent='一张图可以同时打动多类观众。请分别判断他们有多喜欢它，再选一次。';
-  $('feedback').classList.add('error');
-};
 $('prefer').onclick=async()=>{
   if($('prefer').disabled)return;
-  $('feedback').classList.remove('error');
   if(!state.started){
-    $('prefer').disabled=$('identify').disabled=true;
+    $('prefer').disabled=true;
     $('feedback').textContent='正在分配问卷…';
     const assign=async()=>{
       let current=readState();

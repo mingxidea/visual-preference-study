@@ -1,0 +1,58 @@
+封面风格示例 / Style examples
+OmniConsistency · Show Lab (showlab)
+https://huggingface.co/datasets/showlab/OmniConsistency
+Revision e94c0159f71b93aa24786b737efb91a44704a4b5
+The ten examples use the dataset's stylized targets (tar). Web files use WebP at the original resolution.
+The source hashes below refer to the original PNGs. These examples are excluded from the scored survey.
+
+MIT License
+Attribution: OmniConsistency contributors, Show Lab.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Source files
+
+Vector  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Vector/tar/114.png
+SHA-256  cbdff59b6a0c222af0cce631d8ba657713345ac00e82e32a0e3341287fd4f3c6
+
+Pop_Art  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Pop_Art/tar/015.png
+SHA-256  11aba5072fd0c4cfe23b84142aa7a734f7d6aacf1f960976692701b89836a4e5
+
+LEGO  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/LEGO/tar/032.png
+SHA-256  f3399c2b4f5ea27b10d732c2f1e308a140b777ccc7d433691296a99e5ca0515f
+
+Line  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Line/tar/011.png
+SHA-256  3469a394e0a73d33471a7a965f4439daa8f564b6fcb26d05703e0b01108821da
+
+Poly  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Poly/tar/213.png
+SHA-256  82a7411250964eff2882f44098cb43d6fa3664de39714380579a8f2bf8b71fb6
+
+Origami  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Origami/tar/103.png
+SHA-256  f28aebb2bf2c07f1e5e688cf208bddd787c3605384d74ec486ed08104d937a0d
+
+Oil_Painting  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Oil_Painting/tar/012.png
+SHA-256  7b2242b385a7b350cb5a1e50627b8ee4d95ec75c46cffef2df06e3d8d0e320fc
+
+3D_Chibi  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/3D_Chibi/tar/101.png
+SHA-256  eaf00fac8501cc677472542a877b16f57a6113d882a49b7b79a5b5b486b39189
+
+Rick_Morty  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Rick_Morty/tar/025.png
+SHA-256  841d34f49826a85d086d898e260cbd6568d615f68ee2e43ddaf309cac8db9aa8
+
+Ghibli  https://huggingface.co/datasets/showlab/OmniConsistency/resolve/e94c0159f71b93aa24786b737efb91a44704a4b5/Ghibli/tar/009.png
+SHA-256  e992175afa69709f8fda343b420d656d204594f64b6d0febbb606f58948634e2
