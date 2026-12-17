@@ -2,806 +2,502 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>图像视觉偏好主观评分</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; connect-src https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com; style-src 'unsafe-inline'; script-src 'sha256-v9kP4Rml25CdY2Dg2u2sF/6SslaWb+S4ODihy42hP7A='; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>图像偏好问卷 · 十种画风</title>
 <style>
-  :root {
-    --bg: #f7f6f2;
-    --card: #ffffff;
-    --ink: #1b2626;
-    --muted: #5a6a69;
-    --border: #d8d5cc;
-    --accent: #d35400;
-    --accent-soft: #fdf0e6;
-    --teal: #175d56;
-    --warn-bg: #fff6db;
-    --warn-border: #d99b00;
-    --danger: #b42318;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0 auto;
-    padding: 14px 2vw 28px;
-    max-width: 1760px;
-    background: var(--bg);
-    color: var(--ink);
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
-  }
-  header h1 { margin: 0 auto 0 0; font-size: 20px; font-weight: 700; }
-  .pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-  .btn {
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    background: var(--card);
-    color: var(--ink);
-    border: 1px solid #6b7d7a;
-    border-radius: 7px;
-    padding: 7px 13px;
-    cursor: pointer;
-    transition: background .12s, border-color .12s, color .12s;
-  }
-  .btn:hover:not(:disabled) { background: #efede6; }
-  .btn:disabled { opacity: .42; cursor: not-allowed; }
-  .btn-primary {
-    background: var(--teal);
-    color: #fff;
-    border-color: var(--teal);
-  }
-  .btn-primary:hover:not(:disabled) { background: #124943; }
-  .btn-accent {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-  }
-  .btn-accent:hover:not(:disabled) { background: #b84700; }
-  select {
-    font: inherit;
-    font-size: 14px;
-    padding: 6px 10px;
-    border-radius: 7px;
-    border: 1px solid #6b7d7a;
-    background: var(--card);
-    color: var(--ink);
-  }
-  .progress-wrap {
-    width: 100%;
-    height: 6px;
-    background: #e3e0d6;
-    border-radius: 999px;
-    overflow: hidden;
-    margin-bottom: 14px;
-  }
-  .progress-bar {
-    height: 100%;
-    width: 0%;
-    background: var(--teal);
-    transition: width .2s ease;
-  }
-  .workspace {
-    display: grid;
-    grid-template-columns: minmax(340px, 44%) 1fr;
-    gap: 18px;
-    align-items: start;
-  }
-  .viewer-pane {
-    position: sticky;
-    top: 12px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px;
-  }
-  .viewer-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-  .img-box {
-    background: #ebe9e2;
-    border-radius: 8px;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 360px;
-    max-height: 68vh;
-    cursor: zoom-in;
-  }
-  .img-box img {
-    display: block;
-    max-width: 100%;
-    max-height: 68vh;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-  }
-  .viewer-nav {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-top: 10px;
-  }
-  .scale-legend {
-    margin-top: 10px;
-    padding: 8px 10px;
-    background: #f9f8f4;
-    border: 1px solid var(--border);
-    border-radius: 7px;
-    font-size: 12.5px;
-    color: var(--muted);
-    line-height: 1.55;
-  }
-  .scale-legend strong { color: var(--ink); }
-  .rating-pane {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .task-banner {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-left: 4px solid var(--teal);
-    border-radius: 8px;
-    padding: 10px 14px;
-    font-size: 14px;
-  }
-  .task-banner.override {
-    background: var(--warn-bg);
-    border-color: var(--warn-border);
-    border-left-width: 5px;
-    font-weight: 600;
-  }
-  .persona-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 9px;
-  }
-  .persona-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 9px 12px;
-    transition: border-color .15s, background .15s;
-  }
-  .persona-card.missing {
-    border-color: var(--danger);
-    background: #fff5f5;
-  }
-  .persona-card.done {
-    border-color: #b7cfc9;
-  }
-  .persona-top {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    flex-wrap: wrap;
-    margin-bottom: 6px;
-  }
-  .persona-name { font-weight: 700; font-size: 15px; }
-  .persona-summary { font-size: 13px; color: var(--muted); flex: 1; min-width: 180px; }
-  .persona-val {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--teal);
-    min-width: 44px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .info-toggle {
-    font-size: 12px;
-    color: var(--teal);
-    background: transparent;
-    border: 1px solid #bfd3cf;
-    border-radius: 5px;
-    padding: 1px 7px;
-    cursor: pointer;
-  }
-  .persona-detail {
-    display: none;
-    margin: 5px 0 8px;
-    padding: 7px 10px;
-    background: #f6f8f7;
-    border-radius: 6px;
-    font-size: 12.5px;
-    color: #2f3e3d;
-  }
-  .persona-detail.open { display: block; }
-  .score-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
-    gap: 5px;
-  }
-  .score-btn {
-    height: 34px;
-    border: 1px solid #c9c6bc;
-    border-radius: 6px;
-    background: #faf9f6;
-    color: var(--ink);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    cursor: pointer;
-    padding: 0;
-    transition: all .1s;
-  }
-  .score-btn:hover {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-  }
-  .score-btn[aria-pressed="true"] {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: #fff;
-    box-shadow: 0 1px 4px rgba(211, 84, 0, .28);
-  }
-  .bottom-actions {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 4px;
-    padding: 10px 12px;
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-  }
-  #statusMsg {
-    font-size: 13.5px;
-    color: var(--muted);
-    min-height: 20px;
-  }
-  #statusMsg.err { color: var(--danger); font-weight: 600; }
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(18, 24, 24, .72);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 1000;
-  }
-  .modal-backdrop.hidden { display: none; }
-  .modal-card {
-    background: var(--card);
-    border-radius: 12px;
-    max-width: 720px;
-    width: 100%;
-    max-height: 90vh;
-    overflow-y: auto;
-    padding: 22px 24px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, .25);
-  }
-  .modal-card h2 { margin-top: 0; font-size: 20px; }
-  .field-row { margin: 12px 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .field-row input {
-    flex: 1;
-    min-width: 220px;
-    padding: 8px 10px;
-    border: 1px solid #8fa09d;
-    border-radius: 7px;
-    font: inherit;
-  }
-  .lightbox-img {
-    max-width: 94vw;
-    max-height: 90vh;
-    border-radius: 6px;
-    background: #111;
-    cursor: zoom-out;
-  }
-  @media (max-width: 980px) {
-    .workspace { grid-template-columns: 1fr; }
-    .viewer-pane { position: static; }
-    .img-box { min-height: 240px; max-height: 46vh; }
-    .img-box img { max-height: 46vh; }
-  }
+:root{--ink:#192f30;--muted:#556968;--line:#d8e0da;--green:#00665b;--pale:#e8f3ed;--paper:#f9f9f5;--error:#a03421}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+[hidden]{display:none!important}
+button{cursor:pointer;touch-action:manipulation;font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:9px 15px;line-height:1.4}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible{outline:3px solid #e28a34;outline-offset:2px}
+@media(hover:hover){button:enabled:hover{border-color:var(--green);box-shadow:0 2px 8px #07332c14}}
+.main{background:var(--green);color:white;font-weight:650;border-color:var(--green);padding-inline:22px}
+.wrap{width:min(1160px,94vw);margin:auto}
+header,.bar,.between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{border-bottom:1px solid var(--line);min-height:62px}
+.brand{display:flex;gap:10px;align-items:center;letter-spacing:.06em;font-weight:700;font-size:16px}
+.brand svg{width:28px;height:26px}
+p,h1,h2,figure{margin:0}
+p,small,#step{color:var(--muted)}
+small,#step{font-size:13px}
+h1{font-size:clamp(26px,3vw,34px);letter-spacing:.02em;line-height:1.3}
+h2{font-size:18px}
+#intro{padding:22px 0 32px}
+#intro>p{margin:6px 0 16px}
+#gallery{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px 16px}
+.sample{padding:0;text-align:left;border:none;background:none;border-radius:9px;overflow:hidden;display:block}
+.sample img{display:block;width:100%;aspect-ratio:3/2;border-radius:9px;background:#eaece7;object-fit:contain}
+.sample b,.sample small{display:block;padding-left:2px}
+.sample b{margin:7px 0 2px;font-size:16px}
+.sample small{font-size:13px}
+.warm{margin-top:22px;padding:18px 20px;background:var(--pale);border-radius:14px;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.warm p{font-size:14px;margin-top:3px}
+.options{display:flex;gap:10px;flex-wrap:wrap}
+.options button{border-color:#bfd6cc;font-weight:600}
+#feedback.error,.error{color:var(--error)}
+#footnote{font-size:13px;line-height:1.7}
+#progress{width:100%;height:4px;background:#e1e5dd;border-radius:4px}
+#progress i{height:100%;background:var(--green);display:block;border-radius:4px}
+#layout{display:grid;grid-template-columns:minmax(0,.95fr) minmax(530px,1.05fr);gap:30px;padding:20px 0 24px;align-items:start}
+#picture{position:sticky;top:16px}
+#expand{display:block;width:100%;padding:0;border:none;cursor:zoom-in;background:#edf0ea;overflow:hidden}
+#photo{display:block;object-fit:contain;width:100%;height:min(53vh,530px)}
+#loader{text-align:center;padding:14px 0}
+#retry{margin:0 0 0 10px}
+#picture .between{margin-top:12px}
+#scale{font-size:14px;margin-top:18px}
+#scale strong{display:block;margin-bottom:6px}
+#scale p{margin-bottom:4px}
+#scale summary{cursor:pointer;color:var(--green);font-weight:600}
+#scale details[open] p{margin-top:6px}
+#prompt{font-size:18px;margin:0 0 3px;line-height:1.4}
+#prompt.check{background:#fff0c8;color:#653a07;border-radius:9px;padding:10px}
+#rows{margin:12px 0 8px}
+.rating{display:grid;grid-template-columns:114px 1fr;align-items:center;gap:6px;padding:6px 0;border-top:1px solid var(--line)}
+.label{font-weight:600;font-size:14px;border:none;padding:4px 0;text-align:left;background:none;display:flex;justify-content:space-between;align-items:center}
+.label span{font-weight:400;color:#658780;font-size:15px}
+.numbers{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.numbers button{padding:8px 0;border-radius:7px;font-size:15px;font-variant-numeric:tabular-nums}
+.numbers button[aria-pressed=true]{color:white;background:var(--green);border-color:var(--green);font-weight:700}
+.rating.missing .label{color:var(--error)}
+.rating.missing .numbers button{border-color:#d37f56}
+.bar{padding:9px 0;background:var(--paper);position:sticky;bottom:0}
+#hint{font-size:14px;text-align:center}
+#end{max-width:550px;margin:11vh auto 0;text-align:center}
+#end p{margin:14px 0 22px}
+#end button{margin:4px}
+dialog{color:var(--ink);border:0;border-radius:15px;max-width:min(94vw,880px);max-height:95dvh;padding:16px}
+dialog::backdrop{background:#102928c4}
+#large{display:block;width:100%;object-fit:contain;max-height:66dvh;margin:12px auto}
+#desc{font-size:15px;max-width:680px}
+#warning{background:#fff0c8;padding:10px}
+@media(max-width:1050px){
+ #layout{grid-template-columns:minmax(0,1fr) minmax(485px,1.2fr);gap:18px}
+ #gallery{gap:14px 10px}
+ .sample small{font-size:12px}
+}
+@media(max-width:820px){
+ #gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
+ #layout{display:block;padding-top:0}
+ #picture{top:0;background:var(--paper);padding:7px 0;z-index:1;border-bottom:1px solid var(--line)}
+ #photo{height:clamp(134px,30dvh,310px)}
+ #picture .between{margin-top:6px}
+ #picture .between button{font-size:13px;padding:5px 9px}
+ #scale{margin:10px 0;font-size:13px}
+ #prompt{font-size:16px;margin-top:12px}
+ .bar{box-shadow:0 -3px 8px #f9f9f5e0;gap:5px;z-index:2;padding-bottom:max(9px,env(safe-area-inset-bottom))}
+ .bar button{padding:9px 13px}
+ #hint{font-size:13px}
+ #rows{margin-bottom:0}
+ .rating{scroll-margin-top:calc(30dvh + 85px);scroll-margin-bottom:80px}
+}
+@media(max-width:580px){
+ .wrap{width:92vw}
+ header{min-height:52px;gap:5px}
+ .brand{font-size:14px;letter-spacing:0;gap:6px}
+ .brand svg{width:22px}
+ #step{font-size:12px}
+ #intro{padding-top:17px}
+ #intro>p{font-size:14px}
+ .sample b{font-size:15px}
+ .warm{padding:15px}
+ .options,.options button{width:100%}
+ .rating{display:block;padding:7px 0 10px}
+ .label{gap:6px;font-size:15px}
+ .numbers{gap:3px}
+ .numbers button{padding:10px 0}
+}
+@media(max-height:510px){#picture,.bar{position:static}}
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
-  <h1>图像视觉偏好主观评分</h1>
-  <span class="pill" id="reviewerTag">评审：—</span>
-  <span class="pill" id="progressPill">已完成 0 / 0</span>
-  <button class="btn" id="helpBtn" type="button">评分说明</button>
-  <button class="btn" id="exportTopBtn" type="button">导出 CSV 备份</button>
-  <button class="btn btn-accent" id="submitTopBtn" type="button">在线提交答卷</button>
+ <div class="brand"><svg viewBox="0 0 32 28" aria-hidden="true"><rect x="0" y="6" width="22" height="22" rx="5" fill="#00665b"/><circle cx="21" cy="11" r="11" fill="#f2b930"/><path d="M11.2 6H17q5 0 5 5v11A11 11 0 0 1 11.2 6" fill="#1a3f3c"/></svg>图像偏好问卷</div>
+ <div id="step">热身 · 不计分</div>
+ <button id="resume" hidden>返回评分</button>
 </header>
-
-<div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
-
-<div class="workspace">
-  <section class="viewer-pane">
-    <div class="viewer-head">
-      <span id="trialLabel">第 1 / 67 张</span>
-      <span>点击图片可放大查看细节</span>
-    </div>
-    <div class="img-box" id="imgBox" title="点击放大">
-      <img id="trialImg" alt="待评价图像">
-    </div>
-    <div class="viewer-nav">
-      <button class="btn" id="prevBtn" type="button">← 上一张</button>
-      <select id="jumpSel" aria-label="跳转至指定图片"></select>
-      <button class="btn btn-primary" id="nextBtn" type="button">下一张 →</button>
-    </div>
-    <div class="scale-legend">
-      <strong>1–10 分共同量表：</strong>
-      1–2 几乎无吸引 · 3–4 仅局部有亮点 · 5–6 有得有失 · 7–8 整体较喜欢/愿收藏 · 9–10 高度契合可作代表。
-      <br>仅依据当前可见画面打分；人物、风景、动物或静物均可获得高分。
-    </div>
-  </section>
-
-  <section class="rating-pane">
-    <div class="task-banner" id="taskBanner">
-      请代入以下 <strong>10 类视觉口味观众</strong>，分别判断：「按这位观众的口味，他/她有多喜欢这张图当前的呈现方式？」（10 项均需评分）
-    </div>
-    <div class="persona-grid" id="personaGrid"></div>
-    <div class="bottom-actions">
-      <span id="statusMsg" role="status">进度自动保存在本地浏览器，可随时暂停并在同浏览器恢复。</span>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn" id="nextMissingBtn" type="button">跳到下一张未完成</button>
-        <button class="btn btn-primary" id="nextBottomBtn" type="button">确认并下一张 →</button>
-        <button class="btn" id="exportBtn" type="button">导出 CSV 备份</button>
-        <button class="btn btn-accent" id="submitBtn" type="button">在线提交答卷</button>
-      </div>
-    </div>
-  </section>
-</div>
-
-<div class="modal-backdrop" id="introModal">
-  <div class="modal-card">
-    <h2>欢迎参与图像视觉偏好主观评分</h2>
-    <p>本问卷共有 <strong><span id="introTotal">67</span> 张图</strong>，预计耗时约 <strong>25–35 分钟</strong>。每张图需要您站在 <strong>10 种不同视觉偏好观众</strong> 的角度，分别给出 <strong>1–10 分</strong>的喜爱程度。</p>
-    <ul>
-      <li><strong>只看当前画面</strong>：请根据色彩、线条、质感、形体与构图打分；不考虑题材限制。</li>
-      <li><strong>无默认锚点</strong>：每项初始均未选中，需手动点击 1–10 分按钮。</li>
-      <li><strong>自动存档</strong>：答案实时保存在本地浏览器中，可安全刷新或分段完成；全部完成后请点击「在线提交答卷」直接提交给研究者（也可点击「导出 CSV 备份」保存本地副本）。</li>
-      <li><strong>质量校验</strong>：问卷中含少量指令核验题，请留意题目上方提示框。</li>
-    </ul>
-    <div class="field-row">
-      <label for="pidInput"><strong>您的编号或昵称（可选，留空自动匿名）：</strong></label>
-      <input id="pidInput" type="text" maxlength="40" placeholder="例如：reviewer01（仅用于区分答卷）">
-    </div>
-    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px">
-      <button class="btn btn-primary" id="startBtn" type="button">开始评分</button>
-    </div>
+<div id="warning" role="alert" hidden>浏览器无法暂存进度，请在当前页面完成并提交答卷。</div>
+<noscript>请使用支持 JavaScript 的浏览器打开本问卷。</noscript>
+<main>
+<section id="intro">
+ <h1>同一场漂流，十种画风</h1>
+ <p>请想象十类观众，他们各自偏爱下面的一种画风。点图可以放大，了解他们喜欢的细节。例图不代表满分。</p>
+ <div id="gallery"></div>
+ <div class="warm">
+   <div><h2>热身题 · 每看到一张图，你要判断什么？</h2>
+   <p id="feedback" role="status">答对后进入随机分配的一套问卷，只需完成 23 题。</p></div>
+   <div class="options"><button id="identify">它最像哪一种画风</button><button id="prefer">十类观众各有多喜欢它</button></div>
+ </div>
+ <p id="footnote">每张图评 10 项，每项 1–10 分，可以同分。请留意题中提示。浏览器自动暂存进度。分卷时使用随机匿名编号，完成后请在线提交，也可下载 CSV 备份。</p>
+</section>
+<section id="study" hidden>
+ <div id="progress"><i></i></div>
+ <div id="layout">
+  <div id="picture">
+   <div id="loader" role="status"><span id="loading">正在加载题图…</span><button id="retry" hidden>重新加载</button></div>
+   <button id="expand" aria-label="放大题图" hidden><img id="photo" alt="本题待评分图片"></button>
+   <div class="between"><small>点图放大</small><button id="review">回看十种画风</button></div>
   </div>
+  <div>
+   <h2 id="prompt" tabindex="-1"></h2>
+   <div id="scale"><p>1 分几乎没吸引力，10 分非常喜欢。可同分，点画风名查看例图。</p>
+    <details><summary>完整评分说明</summary><p>只看当前画面的色彩、线条、质感、形体和构图。人物、风景、动物或静物都可以获得高分。</p>
+    <p>1–2 分几乎没有吸引力，3–4 分只有局部亮点，5–6 分有得有失，7–8 分整体喜欢、愿意收藏，9–10 分非常符合这类观众的喜好。</p></details></div>
+   <div id="rows"></div>
+   <div class="bar"><button id="back">上一题</button><span id="hint" role="status"></span><button class="main" id="next">下一题 →</button></div>
+  </div>
+ </div>
+</section>
+<section id="end" hidden>
+ <h1 id="result">23 题已全部完成</h1>
+ <p id="message" role="status">请点击下方按钮提交答卷。研究者将收到匿名编号、卷号、题号、用时和评分。你也可以下载一份备份。</p>
+ <button id="edit">返回检查</button><button id="submit" class="main">在线提交答卷</button><button id="download">下载 CSV 备份</button>
+</section>
+</main>
+<dialog id="viewer" aria-labelledby="label"><div class="between"><h2 id="label"></h2><button id="close">关闭</button></div>
+<img id="large" alt=""><p id="desc"></p></dialog>
 </div>
-
-<div class="modal-backdrop hidden" id="lightboxModal">
-  <img class="lightbox-img" id="lightboxImg" alt="放大预览">
-</div>
-
 <script>
-const STUDY_DATA = {"study_id":"598cf7fd818febf44ad9","trials":[{"trial_id":"Q001","image":"media/9713beb646564ade23e2cb79.jpg"},{"trial_id":"Q002","image":"media/cd447d0343880508d691ac72.jpg"},{"trial_id":"Q003","image":"media/1905ba8a4864b1341543a88c.jpg"},{"trial_id":"Q004","image":"media/b309f0dcffa4117d6e7f5239.jpg"},{"trial_id":"Q005","image":"media/8be5cf3fb6b3519723c74fb8.jpg"},{"trial_id":"Q006","image":"media/8d55f0b0468ea1e06278161d.jpg"},{"trial_id":"Q007","image":"media/82caf2b516ef3ede137a9388.jpg"},{"trial_id":"Q008","image":"media/7b899bb94b3b8ef7db95e69b.jpg"},{"trial_id":"Q009","image":"media/d2ade62b9ac97c3ca1b11348.jpg"},{"trial_id":"Q010","image":"media/a332fe6e4f206e16502d3a10.jpg"},{"trial_id":"Q011","image":"media/c56c556eda454baede4412bf.jpg"},{"trial_id":"Q012","image":"media/1993ea85955506ef1f869802.jpg"},{"trial_id":"Q013","image":"media/a341792499e335abe1f9df06.jpg"},{"trial_id":"Q014","image":"media/5619976d4ed2e2dbc7d2bec3.jpg"},{"trial_id":"Q015","image":"media/1c1939049157eccdc7c7a4f9.jpg"},{"trial_id":"Q016","image":"media/faded7533452d5894fe7f6a9.jpg"},{"trial_id":"Q017","image":"media/fe298bd1272e53e1b8e884eb.jpg"},{"trial_id":"Q018","image":"media/1db7e916cf788f408d4c614d.jpg"},{"trial_id":"Q019","image":"media/83c8bcad94b6054a44576e46.jpg"},{"trial_id":"Q020","image":"media/e741ac6327e5c6fc958ce4d2.jpg"},{"trial_id":"Q021","image":"media/09bec4d3d7c5da5c51b5b87f.jpg"},{"trial_id":"Q022","image":"media/2150c6cb8cd57760e5b074bd.jpg","prompt_override":"【质量校验题】请将本题全部 10 个观众口味均选择 3 分，用于确认您正在认真阅读并作答。"},{"trial_id":"Q023","image":"media/b4ca174705484f024768e355.jpg"},{"trial_id":"Q024","image":"media/b29a41d89577e121db98a623.jpg"},{"trial_id":"Q025","image":"media/7d4534d26e9beee7b36e13fe.jpg"},{"trial_id":"Q026","image":"media/48d9a6af2dcaf618c800a6cb.jpg"},{"trial_id":"Q027","image":"media/9cc7726ee69eb21f5ede657c.jpg"},{"trial_id":"Q028","image":"media/9dc6c119d022c7099e49e579.jpg"},{"trial_id":"Q029","image":"media/9713beb646564ade23e2cb79.jpg"},{"trial_id":"Q030","image":"media/4ea833930f1ce42763199a0d.jpg"},{"trial_id":"Q031","image":"media/512c8066d88fa8f682b7035f.jpg"},{"trial_id":"Q032","image":"media/4ac09d797fed58073c4b8348.jpg"},{"trial_id":"Q033","image":"media/de301d391986c67db04b47b9.jpg"},{"trial_id":"Q034","image":"media/1d3b75e6bea7e063170b47b4.jpg"},{"trial_id":"Q035","image":"media/1873a895faa44d73f704f134.jpg"},{"trial_id":"Q036","image":"media/1905ba8a4864b1341543a88c.jpg"},{"trial_id":"Q037","image":"media/a494019f7e01ca5a22d22373.jpg"},{"trial_id":"Q038","image":"media/21380e63542d35237c514983.jpg"},{"trial_id":"Q039","image":"media/43b3f80794ed23d605c93930.jpg"},{"trial_id":"Q040","image":"media/34585a57890654ac8fb97152.jpg"},{"trial_id":"Q041","image":"media/df5b7ad71180a238440b7232.jpg"},{"trial_id":"Q042","image":"media/c317856cbb4a8f7ead9e4a79.jpg"},{"trial_id":"Q043","image":"media/0df2a87b61ffa5369c27f3a3.jpg"},{"trial_id":"Q044","image":"media/7b72a2ab949a9330b0a6fc82.jpg"},{"trial_id":"Q045","image":"media/d80daa643f2166a05c036c5e.jpg"},{"trial_id":"Q046","image":"media/bd64d446a68495dcce84160d.jpg","prompt_override":"【质量校验题】请将「7. 油画厚涂」设为 9 分，其余 9 项均设为 2 分。"},{"trial_id":"Q047","image":"media/c74aa06dd58f3bcbd715c215.jpg"},{"trial_id":"Q048","image":"media/ee67ba454ac1fe2dc03a881b.jpg"},{"trial_id":"Q049","image":"media/8c538a35051e754c493e4f48.jpg"},{"trial_id":"Q050","image":"media/42477c109f6de3e95c967bd3.jpg"},{"trial_id":"Q051","image":"media/66a40f65e7019f6df5328de2.jpg"},{"trial_id":"Q052","image":"media/68b5f06f279325a0d568460b.jpg"},{"trial_id":"Q053","image":"media/47dd06b132a69ee9dd68f036.jpg"},{"trial_id":"Q054","image":"media/d2426b0064cbb842cfdd8681.jpg"},{"trial_id":"Q055","image":"media/e988debe6b2682a66fd5e34a.jpg"},{"trial_id":"Q056","image":"media/3331b12287db55ab92ba288f.jpg"},{"trial_id":"Q057","image":"media/576b94009889b188f8b2ca34.jpg"},{"trial_id":"Q058","image":"media/8049074d0f301acdea1cd053.jpg"},{"trial_id":"Q059","image":"media/7c302b43393d71958625a829.jpg"},{"trial_id":"Q060","image":"media/43b3f80794ed23d605c93930.jpg"},{"trial_id":"Q061","image":"media/f4fc2ea0adec9e2be875f8cc.jpg"},{"trial_id":"Q062","image":"media/b0b2c80ab22066da6d85ee74.jpg"},{"trial_id":"Q063","image":"media/c62f0c714288d0964f96b64d.jpg"},{"trial_id":"Q064","image":"media/4ac09d797fed58073c4b8348.jpg"},{"trial_id":"Q065","image":"media/71dd40c9896b5517c0614d48.jpg"},{"trial_id":"Q066","image":"media/4aad4c9529d1c606a1eb413b.jpg"},{"trial_id":"Q067","image":"media/8be5cf3fb6b3519723c74fb8.jpg"}]};
-const PERSONAS = [
-  {
-    key: 'Vector',
-    name: '矢量扁平',
-    summary: '干净连贯的路径、清楚的色块边界、简洁秩序与平面构图',
-    detail: '偏好少量干净连贯的路径、边界清楚的色块与节奏鲜明的轮廓；剪纸平面拼接、现代海报或克制漫画也加分；颗粒感与写实笔触会降低吸引力。'
-  },
-  {
-    key: 'Pop_Art',
-    name: '波普艺术',
-    summary: '高饱和鲜明色块、强对比补色、粗轮廓与广告/漫画式视觉冲击',
-    detail: '偏好亮而明确的色块、强烈补色对比、强轮廓、网点印刷感与戏剧化构图；若色彩堆砌却无主次则扣分。'
-  },
-  {
-    key: 'LEGO',
-    name: '积木拼装',
-    summary: '几何块面、规则凸点/接缝、硬塑料光泽与微缩组装逻辑',
-    detail: '偏好一眼能看出拼装逻辑的几何块面、凸点、接缝、微缩立体感与带光泽的硬表面材质；晕染或松散笔触会减分。'
-  },
-  {
-    key: 'Line',
-    name: '线描勾勒',
-    summary: '提按疏密变化的线条轮廓、排线质感、留白与动态结构',
-    detail: '偏好以线条交代形体、结构与动势的画面；有节奏的排线、留白和轻淡设色均加分，重在轮廓清晰与空间秩序。'
-  },
-  {
-    key: 'Poly',
-    name: '低多边形',
-    summary: '棱角分明的折面与切角、平涂色面表达体积与光影转折',
-    detail: '偏好把形体提炼成清楚的大面、折线与转角，用少量平涂块面交代光影与体积；细碎杂乱纹理会削弱兴趣。'
-  },
-  {
-    key: 'Origami',
-    name: '折纸立体',
-    summary: '纸张折线转折、哑光纸面质感、多层纸片遮挡与干净几何边',
-    detail: '偏好纸在折线处转向带来的明暗差、哑光纸感、长短折边与层叠遮挡关系；亮面塑料或过度拥挤背景会减分。'
-  },
-  {
-    key: 'Oil_Painting',
-    name: '油画厚涂',
-    summary: '可见笔触质感、明暗冷暖层次、厚重与薄透颜料叠加的立体光影',
-    detail: '偏好宽窄有变化的笔触、冷暖明暗交界、层叠铺色感及主次分明的焦点虚实；机械平涂或轮廓处处生硬会减分。'
-  },
-  {
-    key: '3D_Chibi',
-    name: '3D Q版萌系',
-    summary: '立体圆润玩偶感、紧凑饱满的萌化头身比与光滑精致材质',
-    detail: '偏好立体微缩玩偶感、紧凑圆润的萌化比例、生动表情与清晰柔和的光影塑形；整体干瘪或写实冷硬会减分。'
-  },
-  {
-    key: 'Rick_Morty',
-    name: '怪诞美漫',
-    summary: '深色粗轮廓、平涂中跳出荧光/酸绿撞色、夸张荒诞表情与复古科幻感',
-    detail: '偏好深色轮廓勾出的简洁形体、亮色撞色（如酸绿/紫蓝）、夸张而克制的古怪表情与荒诞科幻反差；柔糯粉彩写实一般不讨喜。'
-  },
-  {
-    key: 'Ghibli',
-    name: '吉卜力手绘',
-    summary: '有呼吸感的手绘轮廓、水彩/水粉空气感、层次丰富的天空植物与温暖情绪',
-    detail: '偏好自然有呼吸感的手绘线、水彩水粉般通透的背景与光影层次、温和日常情绪；对刺眼霓虹或塑料反光较冷淡。'
-  }
-];
-
-const byId = id => document.getElementById(id);
-const trials = STUDY_DATA.trials;
-const storeKey = 'pref-study-v1-' + STUDY_DATA.study_id;
-
-function genAnonId() {
-  const bytes = new Uint8Array(10);
-  crypto.getRandomValues(bytes);
-  return 'anon-' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
-}
-
-let state = { participant_id: '', idx: 0, responses: {}, elapsed: {} };
-try {
-  const raw = JSON.parse(localStorage.getItem(storeKey) || 'null');
-  if (raw && typeof raw === 'object') {
-    state.participant_id = typeof raw.participant_id === 'string' ? raw.participant_id : '';
-    state.idx = Math.min(Math.max(0, Number(raw.idx) || 0), trials.length - 1);
-    state.responses = raw.responses || {};
-    state.elapsed = raw.elapsed || {};
-  }
-} catch (e) {}
-
-let screenEnteredAt = Date.now();
-function recordElapsed() {
-  const tid = trials[state.idx].trial_id;
-  const dt = Math.max(0, Date.now() - screenEnteredAt);
-  state.elapsed[tid] = (state.elapsed[tid] || 0) + dt;
-  screenEnteredAt = Date.now();
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(storeKey, JSON.stringify(state));
-  } catch (e) {
-    setStatus('浏览器本地存储不可用，请注意随时导出 CSV 备份。', true);
-  }
-}
-
-function setStatus(text, isErr = false) {
-  const el = byId('statusMsg');
-  el.textContent = text;
-  el.className = isErr ? 'err' : '';
-}
-
-function isTrialComplete(tid) {
-  const r = state.responses[tid];
-  if (!r) return false;
-  return PERSONAS.every(p => Number.isInteger(r[p.key]) && r[p.key] >= 1 && r[p.key] <= 10);
-}
-
-function completedCount() {
-  let n = 0;
-  for (const t of trials) {
-    if (isTrialComplete(t.trial_id)) n++;
-  }
-  return n;
-}
-
-function buildPersonaCards() {
-  const grid = byId('personaGrid');
-  grid.innerHTML = '';
-  PERSONAS.forEach((p, pi) => {
-    const card = document.createElement('div');
-    card.className = 'persona-card';
-    card.id = 'card-' + p.key;
-
-    const top = document.createElement('div');
-    top.className = 'persona-top';
-    top.innerHTML = `
-      <span class="persona-name">${pi + 1}. ${p.name}</span>
-      <span class="persona-summary">${p.summary}</span>
-      <button type="button" class="info-toggle" data-detail="${p.key}">细则</button>
-      <span class="persona-val" id="val-${p.key}">未选</span>
-    `;
-    const detail = document.createElement('div');
-    detail.className = 'persona-detail';
-    detail.id = 'detail-' + p.key;
-    detail.textContent = p.detail;
-
-    const row = document.createElement('div');
-    row.className = 'score-row';
-    for (let s = 1; s <= 10; s++) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'score-btn';
-      btn.textContent = String(s);
-      btn.dataset.persona = p.key;
-      btn.dataset.score = String(s);
-      btn.setAttribute('aria-pressed', 'false');
-      btn.onclick = () => selectScore(p.key, s);
-      row.appendChild(btn);
-    }
-
-    card.appendChild(top);
-    card.appendChild(detail);
-    card.appendChild(row);
-    grid.appendChild(card);
-  });
-
-  grid.querySelectorAll('.info-toggle').forEach(btn => {
-    btn.onclick = () => {
-      const d = byId('detail-' + btn.dataset.detail);
-      d.classList.toggle('open');
-    };
-  });
-}
-
-function selectScore(personaKey, score) {
-  const tid = trials[state.idx].trial_id;
-  if (!state.responses[tid]) state.responses[tid] = {};
-  state.responses[tid][personaKey] = score;
-  saveState();
-  syncCardUI(personaKey, score);
-  updateProgress();
-  if (isTrialComplete(tid)) {
-    setStatus('当前图片 10 项已全部评完，可点击「下一张」。', false);
-  }
-}
-
-function syncCardUI(personaKey, score) {
-  const card = byId('card-' + personaKey);
-  card.classList.remove('missing');
-  card.classList.toggle('done', Number.isInteger(score));
-  byId('val-' + personaKey).textContent = Number.isInteger(score) ? `${score} 分` : '未选';
-  card.querySelectorAll('.score-btn').forEach(b => {
-    b.setAttribute('aria-pressed', Number(b.dataset.score) === score ? 'true' : 'false');
-  });
-}
-
-function updateProgress() {
-  const done = completedCount();
-  const total = trials.length;
-  byId('progressPill').textContent = `已完成 ${done} / ${total}`;
-  byId('progressBar').style.width = `${Math.round((done / total) * 100)}%`;
-  const sel = byId('jumpSel');
-  for (let i = 0; i < trials.length; i++) {
-    const t = trials[i];
-    const ok = isTrialComplete(t.trial_id);
-    sel.options[i].textContent = `第 ${i + 1} 张 (${ok ? '✓' : '未完'})`;
-  }
-}
-
-function render() {
-  const t = trials[state.idx];
-  const imgEl = byId('trialImg');
-  imgEl.src = typeof EMBEDDED_MEDIA !== 'undefined' ? EMBEDDED_MEDIA[t.image] : t.image;
-  byId('trialLabel').textContent = `第 ${state.idx + 1} / ${trials.length} 张`;
-  byId('jumpSel').value = String(state.idx);
-  byId('prevBtn').disabled = state.idx === 0;
-  byId('nextBtn').disabled = state.idx === trials.length - 1;
-  byId('nextBottomBtn').disabled = state.idx === trials.length - 1;
-
-  const banner = byId('taskBanner');
-  if (t.prompt_override) {
-    banner.className = 'task-banner override';
-    banner.textContent = t.prompt_override;
-  } else {
-    banner.className = 'task-banner';
-    banner.innerHTML = '请代入以下 <strong>10 类视觉口味观众</strong>，分别判断：「按这位观众的口味，他/她有多喜欢这张图当前的呈现方式？」（10 项均需评分）';
-  }
-
-  const r = state.responses[t.trial_id] || {};
-  PERSONAS.forEach(p => syncCardUI(p.key, r[p.key]));
-  updateProgress();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function moveTo(newIdx) {
-  recordElapsed();
-  state.idx = Math.min(Math.max(0, newIdx), trials.length - 1);
-  saveState();
-  render();
-}
-
-function tryAdvance() {
-  const tid = trials[state.idx].trial_id;
-  const r = state.responses[tid] || {};
-  const missing = PERSONAS.filter(p => !Number.isInteger(r[p.key]));
-  if (missing.length > 0) {
-    missing.forEach(p => byId('card-' + p.key).classList.add('missing'));
-    byId('card-' + missing[0].key).scrollIntoView({ behavior: 'smooth', block: 'center' });
-    setStatus(`还有 ${missing.length} 个观众口味未打分，请补全标红项目后再进入下一张。`, true);
-    return;
-  }
-  if (state.idx < trials.length - 1) {
-    setStatus('已保存，进入下一张。', false);
-    moveTo(state.idx + 1);
-  } else {
-    setStatus('已是最后一张！全部完成后请点击「在线提交答卷」。', false);
-  }
-}
-
-function jumpToNextMissing() {
-  for (let offset = 1; offset <= trials.length; offset++) {
-    const i = (state.idx + offset) % trials.length;
-    if (!isTrialComplete(trials[i].trial_id)) {
-      moveTo(i);
-      return;
-    }
-  }
-  setStatus('全部题目均已完成！请点击「在线提交答卷」。', false);
-}
-
-function sanitizePid(raw) {
-  return raw.trim().replace(/[,\r\n"\\/\s]+/g, '_').slice(0, 40);
-}
-
-const SUBMIT_ENDPOINT = 'https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com';
-
-function buildCSVData() {
-  if (!state.participant_id) {
-    state.participant_id = genAnonId();
-    byId('reviewerTag').textContent = '评审：' + state.participant_id;
-    saveState();
-  }
-  const header = ['study_id', 'participant_id', 'trial_id', 'elapsed_ms', ...PERSONAS.map(p => p.key)];
-  const rows = [header];
-  for (const t of trials) {
-    const r = state.responses[t.trial_id];
-    if (!r) continue;
-    const vals = PERSONAS.map(p => (Number.isInteger(r[p.key]) ? String(r[p.key]) : ''));
-    if (vals.every(v => v === '')) continue;
-    rows.push([
-      STUDY_DATA.study_id,
-      state.participant_id,
-      t.trial_id,
-      String(Math.round(state.elapsed[t.trial_id] || 0)),
-      ...vals
-    ]);
-  }
-  return {
-    csvText: rows.map(row => row.join(',')).join('\r\n') + '\r\n',
-    rowCount: rows.length - 1
-  };
-}
-
-function exportCSV() {
-  recordElapsed();
-  saveState();
-  const done = completedCount();
-  if (done < trials.length) {
-    const proceed = confirm(`当前已完成 ${done} / ${trials.length} 张图，仍有 ${trials.length - done} 张未完成。确定现在导出部分答卷吗？`);
-    if (!proceed) return;
-  }
-  const { csvText, rowCount } = buildCSVData();
-  const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `human_preference_responses_${state.participant_id}.csv`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setStatus(`已导出 ${rowCount} 条记录至本地 CSV。`, false);
-}
-
-let isSubmitting = false;
-async function submitOnline() {
-  if (isSubmitting) return;
-  recordElapsed();
-  saveState();
-  const done = completedCount();
-  if (done < trials.length) {
-    const proceed = confirm(`当前已完成 ${done} / ${trials.length} 张图，仍有 ${trials.length - done} 张未完成。确定现在提交部分答卷吗？`);
-    if (!proceed) return;
-  }
-  const { csvText, rowCount } = buildCSVData();
-  if (rowCount === 0) {
-    setStatus('暂无可提交的评分记录，请先完成打分。', true);
-    return;
-  }
-  isSubmitting = true;
-  const btns = [byId('submitBtn'), byId('submitTopBtn')];
-  btns.forEach(b => { b.disabled = true; b.textContent = '正在提交…'; });
-  setStatus('正在将答卷安全上传至服务器，请稍候…', false);
-  try {
-    const res = await fetch(SUBMIT_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        study_id: STUDY_DATA.study_id,
-        participant_id: state.participant_id,
-        completed_count: done,
-        total_count: trials.length,
-        csv: csvText
-      })
+'use strict';
+const {plan,people,guides,photos}={"plan": {"A": ["Q003", "Q006", "Q011", "Q013", "Q018", "Q019", "Q020", "Q024", "Q031", "Q035", "Q038", "Q039", "Q041", "Q044", "Q049", "Q052", "Q054", "Q058", "Q059", "Q065"], "B": ["Q001", "Q005", "Q007", "Q008", "Q010", "Q012", "Q017", "Q023", "Q032", "Q034", "Q037", "Q043", "Q045", "Q047", "Q048", "Q050", "Q053", "Q057", "Q061", "Q063"], "C": ["Q002", "Q004", "Q009", "Q014", "Q015", "Q016", "Q021", "Q025", "Q026", "Q027", "Q028", "Q030", "Q033", "Q040", "Q042", "Q051", "Q055", "Q056", "Q062", "Q066"]}, "people": [{"key": "Vector", "name": "矢量扁平", "detail": "偏好少量干净连贯的路径、边界清楚的色块与节奏鲜明的轮廓；剪纸平面拼接、现代海报或克制漫画也加分；颗粒感与写实笔触会降低吸引力。"}, {"key": "Pop_Art", "name": "波普艺术", "detail": "偏好亮而明确的色块、强烈补色对比、强轮廓、网点印刷感与戏剧化构图；若色彩堆砌却无主次则扣分。"}, {"key": "LEGO", "name": "积木拼装", "detail": "偏好一眼能看出拼装逻辑的几何块面、凸点、接缝、微缩立体感与带光泽的硬表面材质；晕染或松散笔触会减分。"}, {"key": "Line", "name": "线描勾勒", "detail": "偏好以线条交代形体、结构与动势的画面；有节奏的排线、留白和轻淡设色均加分，重在轮廓清晰与空间秩序。"}, {"key": "Poly", "name": "低多边形", "detail": "偏好把形体提炼成清楚的大面、折线与转角，用少量平涂块面交代光影与体积；细碎杂乱纹理会削弱兴趣。"}, {"key": "Origami", "name": "折纸立体", "detail": "偏好纸在折线处转向带来的明暗差、哑光纸感、长短折边与层叠遮挡关系；亮面塑料或过度拥挤背景会减分。"}, {"key": "Oil_Painting", "name": "油画厚涂", "detail": "偏好宽窄有变化的笔触、冷暖明暗交界、层叠铺色感及主次分明的焦点虚实；机械平涂或轮廓处处生硬会减分。"}, {"key": "3D_Chibi", "name": "3D Q版萌系", "detail": "偏好立体微缩玩偶感、紧凑圆润的萌化比例、生动表情与清晰柔和的光影塑形；整体干瘪或写实冷硬会减分。"}, {"key": "Rick_Morty", "name": "怪诞美漫", "detail": "偏好深色轮廓勾出的简洁形体、亮色撞色（如酸绿/紫蓝）、夸张而克制的古怪表情与荒诞科幻反差；柔糯粉彩写实一般不讨喜。"}, {"key": "Ghibli", "name": "吉卜力手绘", "detail": "偏好自然有呼吸感的手绘线、水彩水粉般通透的背景与光影层次、温和日常情绪；对刺眼霓虹或塑料反光较冷淡。"}], "guides": {"Vector": "guide/Vector.png", "Pop_Art": "guide/Pop_Art.png", "LEGO": "guide/LEGO.png", "Line": "guide/Line.png", "Poly": "guide/Poly.png", "Origami": "guide/Origami.png", "Oil_Painting": "guide/Oil_Painting.png", "3D_Chibi": "guide/3D_Chibi.png", "Rick_Morty": "guide/Rick_Morty.png", "Ghibli": "guide/Ghibli.png"}, "photos": {"Q001": "media/9713beb646564ade23e2cb79.jpg", "Q002": "media/cd447d0343880508d691ac72.jpg", "Q003": "media/1905ba8a4864b1341543a88c.jpg", "Q004": "media/b309f0dcffa4117d6e7f5239.jpg", "Q005": "media/8be5cf3fb6b3519723c74fb8.jpg", "Q006": "media/8d55f0b0468ea1e06278161d.jpg", "Q007": "media/82caf2b516ef3ede137a9388.jpg", "Q008": "media/7b899bb94b3b8ef7db95e69b.jpg", "Q009": "media/d2ade62b9ac97c3ca1b11348.jpg", "Q010": "media/a332fe6e4f206e16502d3a10.jpg", "Q011": "media/c56c556eda454baede4412bf.jpg", "Q012": "media/1993ea85955506ef1f869802.jpg", "Q013": "media/a341792499e335abe1f9df06.jpg", "Q014": "media/5619976d4ed2e2dbc7d2bec3.jpg", "Q015": "media/1c1939049157eccdc7c7a4f9.jpg", "Q016": "media/faded7533452d5894fe7f6a9.jpg", "Q017": "media/fe298bd1272e53e1b8e884eb.jpg", "Q018": "media/1db7e916cf788f408d4c614d.jpg", "Q019": "media/83c8bcad94b6054a44576e46.jpg", "Q020": "media/e741ac6327e5c6fc958ce4d2.jpg", "Q021": "media/09bec4d3d7c5da5c51b5b87f.jpg", "Q022": "media/2150c6cb8cd57760e5b074bd.jpg", "Q023": "media/b4ca174705484f024768e355.jpg", "Q024": "media/b29a41d89577e121db98a623.jpg", "Q025": "media/7d4534d26e9beee7b36e13fe.jpg", "Q026": "media/48d9a6af2dcaf618c800a6cb.jpg", "Q027": "media/9cc7726ee69eb21f5ede657c.jpg", "Q028": "media/9dc6c119d022c7099e49e579.jpg", "Q030": "media/4ea833930f1ce42763199a0d.jpg", "Q031": "media/512c8066d88fa8f682b7035f.jpg", "Q032": "media/4ac09d797fed58073c4b8348.jpg", "Q033": "media/de301d391986c67db04b47b9.jpg", "Q034": "media/1d3b75e6bea7e063170b47b4.jpg", "Q035": "media/1873a895faa44d73f704f134.jpg", "Q037": "media/a494019f7e01ca5a22d22373.jpg", "Q038": "media/21380e63542d35237c514983.jpg", "Q039": "media/43b3f80794ed23d605c93930.jpg", "Q040": "media/34585a57890654ac8fb97152.jpg", "Q041": "media/df5b7ad71180a238440b7232.jpg", "Q042": "media/c317856cbb4a8f7ead9e4a79.jpg", "Q043": "media/0df2a87b61ffa5369c27f3a3.jpg", "Q044": "media/7b72a2ab949a9330b0a6fc82.jpg", "Q045": "media/d80daa643f2166a05c036c5e.jpg", "Q047": "media/c74aa06dd58f3bcbd715c215.jpg", "Q048": "media/ee67ba454ac1fe2dc03a881b.jpg", "Q049": "media/8c538a35051e754c493e4f48.jpg", "Q050": "media/42477c109f6de3e95c967bd3.jpg", "Q051": "media/66a40f65e7019f6df5328de2.jpg", "Q052": "media/68b5f06f279325a0d568460b.jpg", "Q053": "media/47dd06b132a69ee9dd68f036.jpg", "Q054": "media/d2426b0064cbb842cfdd8681.jpg", "Q055": "media/e988debe6b2682a66fd5e34a.jpg", "Q056": "media/3331b12287db55ab92ba288f.jpg", "Q057": "media/576b94009889b188f8b2ca34.jpg", "Q058": "media/8049074d0f301acdea1cd053.jpg", "Q059": "media/7c302b43393d71958625a829.jpg", "Q061": "media/f4fc2ea0adec9e2be875f8cc.jpg", "Q062": "media/b0b2c80ab22066da6d85ee74.jpg", "Q063": "media/c62f0c714288d0964f96b64d.jpg", "Q065": "media/71dd40c9896b5517c0614d48.jpg", "Q066": "media/4aad4c9529d1c606a1eb413b.jpg"}};
+const $=id=>document.getElementById(id);
+const version='vp60-short-v1';
+const storeKey='survey-online-'+version;
+const endpoint='https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com';
+async function request(action,fields,timeout){
+  const controller=new AbortController();
+  const abort=setTimeout(()=>controller.abort(),timeout);
+  try{
+    const response=await fetch(endpoint,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      credentials:'omit',redirect:'error',signal:controller.signal,
+      body:JSON.stringify({action,study_id:version,participant_id:state.pid,...fields})
     });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.ok) {
-      throw new Error(data.error || `HTTP ${res.status}`);
+    if(!response.ok)throw Error('HTTP '+response.status);
+    const data=await response.json();
+    if(data.ok!==true)throw Error('failed');
+    return data;
+  }finally{clearTimeout(abort)}
+}
+const captions=['简洁轮廓，平整色块','强烈撞色，印刷网点','凸点接缝，塑料光泽','疏密线条，大面积留白','多边折面，明暗分明','纸张折痕，层叠遮挡','厚实笔触，色彩交叠','圆润比例，立体玩偶','粗黑轮廓，夸张表情','通透光影，柔和笔触'];
+function randomBelow(n){
+  const a=new Uint32Array(1);
+  do{crypto.getRandomValues(a)}while(a[0]>=2**32-2**32%n);
+  return a[0]%n;
+}
+function start(form){
+  const ids=plan[form].slice();
+  for(let i=ids.length-1;i>0;i--){
+    const j=randomBelow(i+1);
+    [ids[i],ids[j]]=[ids[j],ids[i]];
+  }
+  const trials=ids.map(id=>({id}));
+  trials.splice(8+randomBelow(5),0,{id:'Q022'});
+  const pool=ids.slice(0,7);
+  for(const [pos,id] of [[17,'R001'],[21,'R002']]){
+    const [repeat]=pool.splice(randomBelow(pool.length),1);
+    trials.splice(pos,0,{id,repeat});
+  }
+  return {pid:state.pid,form,trials,idx:0,answers:{},times:{},started:true,done:false,submitted:false};
+}
+function readState(){
+  try{return JSON.parse(localStorage.getItem(storeKey))}catch{return null}
+}
+async function oncePerBrowser(task){
+  let entered=false;
+  try{
+    if(navigator.locks)return await navigator.locks.request(storeKey,()=>{
+      entered=true;
+      return task();
+    });
+  }catch(error){
+    if(entered)throw error;
+  }
+  return task();
+}
+let state=readState();
+if(!state){
+  const pid='anon-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>x.toString(16).padStart(2,'0')).join('');
+  state={pid,started:false};
+}
+function save(){
+  try{
+    const current=readState();
+    if((current?.submitted&&!state.submitted)||(current?.started&&!state.started))return;
+    localStorage.setItem(storeKey,JSON.stringify(state));
+  }
+  catch{$('warning').hidden=false}
+}
+save();
+let opened=null, savedY=0, ready=false;
+function timeNow(){
+  if(opened!==null){
+    const id=state.trials[state.idx].id;
+    state.times[id]=(state.times[id]||0)+Math.round(performance.now()-opened);
+    opened=null;
+  }
+}
+function timer(){
+  if(opened===null && ready && !$('study').hidden && !$('viewer').open && !document.hidden)opened=performance.now();
+}
+document.addEventListener('visibilitychange',()=>{timeNow();save();timer()});
+window.addEventListener('pagehide',()=>{timeNow();save()});
+window.addEventListener('pageshow',timer);
+function view(src,title,detail=''){
+  timeNow();
+  $('large').src=src;
+  $('large').alt=title;
+  $('label').textContent=title;
+  $('desc').textContent=detail;
+  $('viewer').showModal();
+}
+$('close').onclick=()=>$('viewer').close();
+$('viewer').addEventListener('close',timer);
+$('expand').onclick=()=>view($('photo').src,'第 '+(state.idx+1)+' 题');
+function button(text,onclick){
+  const b=document.createElement('button');
+  b.textContent=text;
+  b.onclick=onclick;
+  return b;
+}
+people.forEach(({name,key,detail},i)=>{
+  const show=()=>view(guides[key],name,detail);
+  const card=button('',show);
+  card.className='sample';
+  const img=new Image();
+  img.src=guides[key];
+  img.alt='';
+  const title=document.createElement('b'), cap=document.createElement('small');
+  title.textContent=name;
+  cap.textContent=captions[i];
+  card.append(img,title,cap);
+  $('gallery').append(card);
+  const row=document.createElement('div');
+  row.className='rating';
+  row.setAttribute('role','group');
+  row.setAttribute('aria-label',name);
+  const label=button(name,show);
+  label.className='label';
+  label.setAttribute('aria-label',name+'，查看例图和说明');
+  const mark=document.createElement('span');
+  mark.textContent='ⓘ';
+  label.append(mark);
+  const group=document.createElement('div');
+  group.className='numbers';
+  for(let n=1;n<=10;n++){
+    const b=button(n,()=>{
+      if(!ready||state.done)return;
+      const id=state.trials[state.idx].id;
+      state.answers[id][i]=n;
+      row.classList.remove('missing');
+      timeNow();save();timer();sync();
+    });
+    b.setAttribute('aria-label',name+' '+n+' 分');
+    group.append(b);
+  }
+  row.append(label,group);
+  $('rows').append(row);
+});
+function screen(name){
+  for(const id of ['intro','study','end'])$(id).hidden=id!==name;
+  window.scrollTo(0,0);
+}
+function gallery(){
+  savedY=window.scrollY;
+  timeNow();save();
+  screen('intro');
+  $('step').hidden=true;
+  $('resume').hidden=false;
+  $('identify').hidden=true;
+  $('prefer').textContent='返回第 '+(state.idx+1)+' 题';
+  $('feedback').textContent='每类观众各有多喜欢它。可以给出相同的分数。';
+  document.querySelector('.warm h2').textContent='记住每类观众的喜好了吗？';
+  $('footnote').hidden=true;
+}
+$('identify').onclick=()=>{
+  $('feedback').textContent='一张图可以同时打动多类观众。请分别判断他们有多喜欢它，再选一次。';
+  $('feedback').classList.add('error');
+};
+$('prefer').onclick=async()=>{
+  if($('prefer').disabled)return;
+  $('feedback').classList.remove('error');
+  if(!state.started){
+    $('prefer').disabled=$('identify').disabled=true;
+    $('feedback').textContent='正在分配问卷…';
+    const assign=async()=>{
+      let current=readState();
+      if(current?.started){state=current;return}
+      let form;
+      try{form=(await request('assign',{},5000)).form_id}catch{}
+      current=readState();
+      state=current?.started?current:start(['A','B','C'].includes(form)?form:'ABC'[randomBelow(3)]);
+      save();
+    };
+    await oncePerBrowser(assign);
+    $('prefer').disabled=false;
+  }
+  if(state.done){finish();return}
+  showTrial();
+  window.scrollTo(0,savedY);
+};
+$('review').onclick=gallery;
+$('resume').onclick=()=>$('prefer').click();
+function sync(){
+  const arr=state.answers[state.trials[state.idx].id];
+  const count=arr.filter(Boolean).length;
+  const rows=$('rows').children;
+  for(let i=0;i<10;i++)for(let j=0;j<10;j++){
+    const b=rows[i].lastChild.children[j];
+    b.disabled=!ready;
+    b.setAttribute('aria-pressed',String(arr[i]===j+1));
+  }
+  $('hint').className='';
+  $('hint').textContent=count===10?'本题已评完':'已评 '+count+' / 10 项';
+  $('next').disabled=!ready;
+  $('progress').firstElementChild.style.width=(state.idx+count/10)/state.trials.length*100+'%';
+}
+function loadPhoto(){
+  const {id,repeat}=state.trials[state.idx];
+  ready=false;
+  $('expand').hidden=true;
+  $('loader').hidden=false;
+  $('loading').textContent='正在加载题图…';
+  $('retry').hidden=true;
+  const img=new Image();
+  img.id='photo';
+  img.alt='本题待评分图片';
+  $('photo').replaceWith(img);
+  img.onload=()=>{
+    if($('photo')!==img)return;
+    ready=true;
+    $('loader').hidden=true;
+    $('expand').hidden=false;
+    sync();timer();
+    const following=state.trials[state.idx+1];
+    if(following)new Image().src=photos[following.repeat||following.id];
+  };
+  img.onerror=()=>{
+    if($('photo')!==img)return;
+    $('loading').textContent='题图未加载，请检查网络。';
+    $('retry').hidden=false;
+  };
+  sync();
+  img.src=photos[repeat||id];
+}
+$('retry').onclick=loadPhoto;
+function showTrial(){
+  screen('study');
+  $('step').hidden=false;
+  $('resume').hidden=true;
+  const {id}=state.trials[state.idx];
+  if(!state.answers[id])state.answers[id]=Array(10).fill(null);
+  $('step').textContent='第 '+(state.idx+1)+' / '+state.trials.length+' 题';
+  $('back').disabled=state.idx===0;
+  $('next').textContent=state.idx===state.trials.length-1?'完成评分':'下一题 →';
+  $('prompt').className=id==='Q022'?'check':'';
+  $('prompt').textContent=id==='Q022'?'指令题 · 请把本题全部 10 项都选为 3 分。':'这十类观众各有多喜欢这张图？';
+  for(const row of $('rows').children)row.classList.remove('missing');
+  save();loadPhoto();
+}
+$('back').onclick=()=>{
+  if(state.idx===0)return;
+  timeNow();state.idx--;showTrial();
+};
+$('next').onclick=()=>{
+  if(!ready||state.done)return;
+  const arr=state.answers[state.trials[state.idx].id];
+  if(!arr.every(Boolean)){
+    const rows=$('rows').children;
+    arr.forEach((a,i)=>rows[i].classList.toggle('missing',!a));
+    $('hint').textContent='还差 '+arr.filter(a=>!a).length+' 项';
+    $('hint').className='error';
+    rows[arr.indexOf(null)].scrollIntoView({block:'center'});
+    return;
+  }
+  timeNow();
+  if(state.idx+1<state.trials.length){state.idx++;showTrial()}
+  else finish();
+};
+function finish(){
+  state.done=true;
+  save();screen('end');
+  $('step').hidden=false;
+  $('resume').hidden=true;
+  $('step').textContent=state.submitted?'已提交':'已完成 23 / 23 题';
+  $('submit').hidden=$('edit').hidden=!!state.submitted;
+  $('result').textContent=state.submitted?'提交成功，谢谢你的参与':'23 题已全部完成';
+  $('message').className='';
+  $('message').textContent=state.submitted?'研究者已收到你的匿名答卷。可以关闭页面，也可以下载备份。':'请点击下方按钮提交答卷。研究者将收到匿名编号、卷号、题号、用时和评分。你也可以下载一份备份。';
+}
+$('edit').onclick=()=>{if(!state.submitted){state.done=false;showTrial()}};
+function makeCSV(){
+  const rows=[['study_id','participant_id','trial_id','elapsed_ms',...people.map(p=>p.key),'form_id','repeat_of']];
+  for(const {id,repeat} of state.trials){
+    const values=state.answers[id];
+    if(!values||values.length!==10||!values.every(x=>Number.isInteger(x)&&x>=1&&x<=10)){
+      state.idx=state.trials.findIndex(t=>t.id===id);
+      state.done=false;
+      showTrial();return;
     }
-    setStatus(`提交成功！已上传 ${rowCount} 条评分记录（编号：${state.participant_id}），感谢您的参与！`, false);
-    alert(`提交成功！\n已成功上传 ${rowCount} 条评分记录（作答编号：${state.participant_id}）。\n感谢您的参与，现在可以关闭页面。`);
-  } catch (err) {
-    setStatus(`在线提交失败（${err.message || '网络异常'}），请重试或点击「导出 CSV 备份」保存本地文件。`, true);
-  } finally {
-    isSubmitting = false;
-    btns.forEach(b => { b.disabled = false; b.textContent = '在线提交答卷'; });
+    rows.push([version,state.pid,id,state.times[id]||0,...values,state.form,repeat||'']);
+  }
+  return rows.map(r=>r.join(',')).join('\r\n')+'\r\n';
+}
+$('submit').onclick=async()=>{
+  if(!state.done || state.submitted || $('submit').disabled)return;
+  const csv=makeCSV();
+  if(!csv)return;
+  $('submit').disabled=$('edit').disabled=true;
+  $('message').className='';
+  $('message').textContent='正在提交，请稍候…';
+  try{
+    const send=async()=>{
+      const current=readState();
+      if(current?.submitted){state=current;return}
+      await request('submit',{form_id:state.form,csv},25000);
+      state.submitted=true;
+      save();
+    };
+    await oncePerBrowser(send);
+    finish();
+  }catch{
+    $('message').className='error';
+    $('message').textContent='暂未确认提交成功。请检查网络后重试，或下载 CSV 备份交给研究者。';
+    $('submit').textContent='重新提交';
+  }finally{
+    $('submit').disabled=$('edit').disabled=false;
+  }
+};
+$('download').onclick=()=>{
+  const body=makeCSV();
+  if(!body)return;
+  const csv='\uFEFF'+body;
+  const a=document.createElement('a');
+  a.download=version+'-'+state.form+'-'+state.pid+'.csv';
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+function restoreSubmitted(){
+  if(state.submitted)return;
+  const current=readState();
+  if(current?.submitted){
+    opened=null;
+    state=current;
+    $('viewer').close();
+    finish();
   }
 }
-
-function init() {
-  byId('introTotal').textContent = String(trials.length);
-  const sel = byId('jumpSel');
-  trials.forEach((_, i) => sel.add(new Option(`第 ${i + 1} 张`, String(i))));
-  buildPersonaCards();
-
-  if (state.participant_id) {
-    byId('pidInput').value = state.participant_id;
-    byId('reviewerTag').textContent = '评审：' + state.participant_id;
-    byId('introModal').classList.add('hidden');
-  }
-
-  byId('startBtn').onclick = () => {
-    const entered = sanitizePid(byId('pidInput').value);
-    state.participant_id = entered || state.participant_id || genAnonId();
-    byId('reviewerTag').textContent = '评审：' + state.participant_id;
-    saveState();
-    screenEnteredAt = Date.now();
-    byId('introModal').classList.add('hidden');
-  };
-  byId('helpBtn').onclick = () => byId('introModal').classList.remove('hidden');
-  byId('prevBtn').onclick = () => moveTo(state.idx - 1);
-  byId('nextBtn').onclick = tryAdvance;
-  byId('nextBottomBtn').onclick = tryAdvance;
-  byId('nextMissingBtn').onclick = jumpToNextMissing;
-  sel.onchange = () => moveTo(Number(sel.value));
-  byId('exportBtn').onclick = exportCSV;
-  byId('exportTopBtn').onclick = exportCSV;
-  byId('submitBtn').onclick = submitOnline;
-  byId('submitTopBtn').onclick = submitOnline;
-
-  byId('imgBox').onclick = () => {
-    byId('lightboxImg').src = byId('trialImg').src;
-    byId('lightboxModal').classList.remove('hidden');
-  };
-  byId('lightboxModal').onclick = () => byId('lightboxModal').classList.add('hidden');
-
-  render();
-}
-
-init();
+window.addEventListener('storage',event=>{
+  if(event.key===storeKey)restoreSubmitted();
+});
+window.addEventListener('pageshow',restoreSubmitted);
+if(state.done)finish();else if(state.started)showTrial();
 </script>
 </body>
 </html>
