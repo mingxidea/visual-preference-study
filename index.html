@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; connect-src https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com; style-src 'unsafe-inline'; script-src 'sha256-pFJUiKzSXGV0YI0Zth6QOLm6MaDky22OPutrIiitnOE='; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; connect-src https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com; style-src 'unsafe-inline'; script-src 'sha256-JZ5aA1GkB2UjFgB+nM/yLDMca4REV6si6rhRtCxTEw0='; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>图像偏好问卷 · 十种画风</title>
 <style>
@@ -34,9 +34,14 @@ h2{font-size:18px}
 .sample b,.sample small{display:block;padding-left:2px}
 .sample b{margin:5px 0 1px;font-size:16px}
 .sample small{font-size:13px}
-.begin{margin-top:16px;padding:13px 18px;background:var(--pale);border-radius:14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.begin{margin:0 0 16px;padding:12px 16px;background:var(--pale);border-radius:14px;display:flex;gap:16px;align-items:center;justify-content:space-between}
 .begin p{font-size:14px;margin-top:3px}
-#prefer{flex-shrink:0;min-width:144px;min-height:46px;font-size:16px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex-shrink:0}
+.choices button{min-width:180px;padding:9px 15px}
+.choices strong,.choices small{display:block}
+.choices strong{font-size:16px;letter-spacing:.02em}
+.choices small{font-weight:400;font-size:13px;margin-top:3px;color:#e2f7f3}
+.choices button:hover{background:#00544a}
 .error{color:var(--error)}
 #intro #footnote{margin:8px 0 0;font-size:13px;line-height:1.6}
 #progress{width:100%;height:4px;background:#e1e5dd;border-radius:4px}
@@ -79,7 +84,7 @@ dialog::backdrop{background:#102928c4}
  #intro>p{margin:4px 0 10px}
  #intro h1{font-size:26px}
  #gallery{row-gap:8px}
- .begin{margin-top:10px;padding:9px 16px}
+ .begin{margin-bottom:10px;padding:9px 16px}
 }
 @media(max-width:1050px){
  #layout{grid-template-columns:minmax(0,1fr) minmax(485px,1.2fr);gap:18px}
@@ -87,6 +92,9 @@ dialog::backdrop{background:#102928c4}
  .sample small{font-size:12px}
 }
 @media(max-width:820px){
+ .begin{padding:14px;flex-direction:column;align-items:stretch;gap:10px}
+ .choices{gap:8px}
+ .choices button{min-width:0;padding:10px 4px}
  #gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px}
  #layout{display:block;padding-top:0}
  #picture{top:0;background:var(--paper);padding:7px 0;z-index:1;border-bottom:1px solid var(--line)}
@@ -110,9 +118,10 @@ dialog::backdrop{background:#102928c4}
  #intro{padding-top:17px}
  #intro>p{font-size:14px}
  .sample b{font-size:15px}
- .begin{padding:15px;flex-direction:column;align-items:stretch}
+ .begin{padding:12px}
  .begin h2{font-size:17px}
- #prefer{width:100%}
+ .choices strong{font-size:clamp(13px,3.8vw,16px);letter-spacing:0}
+ .choices small{font-size:12px}
  .rating{display:block;padding:7px 0 10px}
  .label{gap:6px;font-size:15px}
  .numbers{gap:3px}
@@ -125,7 +134,7 @@ dialog::backdrop{background:#102928c4}
 <div class="wrap">
 <header>
  <div class="brand"><svg viewBox="0 0 32 28" aria-hidden="true"><rect x="0" y="6" width="22" height="22" rx="5" fill="#00665b"/><circle cx="21" cy="11" r="11" fill="#f2b930"/><path d="M11.2 6H17q5 0 5 5v11A11 11 0 0 1 11.2 6" fill="#1a3f3c"/></svg>图像偏好问卷</div>
- <div id="step">问卷说明 · 共 23 题</div>
+ <div id="step">选择问卷</div>
  <button id="resume" hidden>返回评分</button>
 </header>
 <div id="warning" role="alert" hidden>浏览器无法暂存进度，请在当前页面完成并提交答卷。</div>
@@ -133,14 +142,17 @@ dialog::backdrop{background:#102928c4}
 <main>
 <section id="intro">
  <h1>十种画风，十类观众</h1>
- <p>每类观众都偏爱其中一种画风。点击例图可以放大，了解他们喜欢的细节。例图不代表满分。</p>
- <div id="gallery"></div>
+ <p>每看一张图，请分别判断十类观众有多喜欢它。每项评 1–10 分，可以同分。</p>
  <div class="begin">
-   <div><h2>每张图都要按十类观众的喜好打分。</h2>
-   <p id="feedback" role="status">系统随机分配一套问卷，共 23 题。每项评 1–10 分，不同观众可以同分。</p></div>
-   <button class="main" id="prefer">开始作答</button>
+   <div><h2>请选择一种作答方式</h2>
+   <p id="feedback" role="status">只需提交一份。两种问卷的进度会分别保存。</p></div>
+   <div class="choices">
+    <button class="main" id="full"><strong>完整版全卷</strong><small id="fullNote">67 题</small></button>
+    <button class="main" id="prefer"><strong>三套短卷随机一套</strong><small id="shortNote">23 题</small></button>
+   </div>
  </div>
- <p id="footnote">请留意题中提示。浏览器自动暂存进度。分卷时使用随机匿名编号，完成后请在线提交，也可下载 CSV 备份。　<a href="guide/omni/sources.txt" target="_blank" rel="noopener noreferrer" style="color:inherit">例图来源 · Show Lab / OmniConsistency</a></p>
+ <div id="gallery"></div>
+ <p id="footnote">点图可放大查看每类观众喜欢的细节，例图不代表满分。答完请在线提交匿名答卷，也可下载 CSV 备份。　<a href="guide/omni/sources.txt" target="_blank" rel="noopener noreferrer" style="color:inherit">例图来源 · Show Lab / OmniConsistency</a></p>
 </section>
 <section id="study" hidden>
  <div id="progress"><i></i></div>
@@ -148,7 +160,7 @@ dialog::backdrop{background:#102928c4}
   <div id="picture">
    <div id="loader" role="status"><span id="loading">正在加载题图…</span><button id="retry" hidden>重新加载</button></div>
    <button id="expand" aria-label="放大题图" hidden><img id="photo" alt="本题待评分图片"></button>
-   <div class="between"><small>点图放大</small><button id="review">回看十种画风</button></div>
+   <div class="between"><small>点图放大</small><button id="review">回看画风或切换问卷</button></div>
   </div>
   <div>
    <h2 id="prompt" tabindex="-1"></h2>
@@ -161,9 +173,9 @@ dialog::backdrop{background:#102928c4}
  </div>
 </section>
 <section id="end" hidden>
- <h1 id="result">23 题已全部完成</h1>
+ <h1 id="result">已全部完成</h1>
  <p id="message" role="status">请点击下方按钮提交答卷。研究者将收到匿名编号、卷号、题号、用时和评分。你也可以下载一份备份。</p>
- <button id="edit">返回检查</button><button id="submit" class="main">在线提交答卷</button><button id="download">下载 CSV 备份</button>
+ <button id="edit">返回检查</button><button id="submit" class="main">在线提交答卷</button><button id="download">下载 CSV 备份</button><button id="switch">切换问卷</button>
 </section>
 </main>
 <dialog id="viewer" aria-labelledby="label"><div class="between"><h2 id="label"></h2><button id="close">关闭</button></div>
@@ -171,10 +183,14 @@ dialog::backdrop{background:#102928c4}
 </div>
 <script>
 'use strict';
-const {plan,people,guides,photos}={"plan": {"A": ["Q003", "Q006", "Q011", "Q013", "Q018", "Q019", "Q020", "Q024", "Q031", "Q035", "Q038", "Q039", "Q041", "Q044", "Q049", "Q052", "Q054", "Q058", "Q059", "Q065"], "B": ["Q001", "Q005", "Q007", "Q008", "Q010", "Q012", "Q017", "Q023", "Q032", "Q034", "Q037", "Q043", "Q045", "Q047", "Q048", "Q050", "Q053", "Q057", "Q061", "Q063"], "C": ["Q002", "Q004", "Q009", "Q014", "Q015", "Q016", "Q021", "Q025", "Q026", "Q027", "Q028", "Q030", "Q033", "Q040", "Q042", "Q051", "Q055", "Q056", "Q062", "Q066"]}, "people": [{"key": "Vector", "name": "矢量扁平", "detail": "偏好少量干净连贯的路径、边界清楚的色块与节奏鲜明的轮廓；剪纸平面拼接、现代海报或克制漫画也加分；颗粒感与写实笔触会降低吸引力。"}, {"key": "Pop_Art", "name": "波普艺术", "detail": "偏好亮而明确的色块、强烈补色对比、强轮廓、网点印刷感与戏剧化构图；若色彩堆砌却无主次则扣分。"}, {"key": "LEGO", "name": "积木拼装", "detail": "偏好一眼能看出拼装逻辑的几何块面、凸点、接缝、微缩立体感与带光泽的硬表面材质；晕染或松散笔触会减分。"}, {"key": "Line", "name": "线描勾勒", "detail": "偏好以线条交代形体、结构与动势的画面；有节奏的排线、留白和轻淡设色均加分，重在轮廓清晰与空间秩序。"}, {"key": "Poly", "name": "低多边形", "detail": "偏好把形体提炼成清楚的大面、折线与转角，用少量平涂块面交代光影与体积；细碎杂乱纹理会削弱兴趣。"}, {"key": "Origami", "name": "折纸立体", "detail": "偏好纸在折线处转向带来的明暗差、哑光纸感、长短折边与层叠遮挡关系；亮面塑料或过度拥挤背景会减分。"}, {"key": "Oil_Painting", "name": "油画厚涂", "detail": "偏好宽窄有变化的笔触、冷暖明暗交界、层叠铺色感及主次分明的焦点虚实；机械平涂或轮廓处处生硬会减分。"}, {"key": "3D_Chibi", "name": "3D Q版萌系", "detail": "偏好立体微缩玩偶感、紧凑圆润的萌化比例、生动表情与清晰柔和的光影塑形；整体干瘪或写实冷硬会减分。"}, {"key": "Rick_Morty", "name": "怪诞美漫", "detail": "偏好深色轮廓勾出的简洁形体、亮色撞色（如酸绿/紫蓝）、夸张而克制的古怪表情与荒诞科幻反差；柔糯粉彩写实一般不讨喜。"}, {"key": "Ghibli", "name": "吉卜力手绘", "detail": "偏好自然有呼吸感的手绘线、水彩水粉般通透的背景与光影层次、温和日常情绪；对刺眼霓虹或塑料反光较冷淡。"}], "guides": {"Vector": "guide/omni/Vector.webp", "Pop_Art": "guide/omni/Pop_Art.webp", "LEGO": "guide/omni/LEGO.webp", "Line": "guide/omni/Line.webp", "Poly": "guide/omni/Poly.webp", "Origami": "guide/omni/Origami.webp", "Oil_Painting": "guide/omni/Oil_Painting.webp", "3D_Chibi": "guide/omni/3D_Chibi.webp", "Rick_Morty": "guide/omni/Rick_Morty.webp", "Ghibli": "guide/omni/Ghibli.webp"}, "photos": {"Q001": "media/9713beb646564ade23e2cb79.jpg", "Q002": "media/cd447d0343880508d691ac72.jpg", "Q003": "media/1905ba8a4864b1341543a88c.jpg", "Q004": "media/b309f0dcffa4117d6e7f5239.jpg", "Q005": "media/8be5cf3fb6b3519723c74fb8.jpg", "Q006": "media/8d55f0b0468ea1e06278161d.jpg", "Q007": "media/82caf2b516ef3ede137a9388.jpg", "Q008": "media/7b899bb94b3b8ef7db95e69b.jpg", "Q009": "media/d2ade62b9ac97c3ca1b11348.jpg", "Q010": "media/a332fe6e4f206e16502d3a10.jpg", "Q011": "media/c56c556eda454baede4412bf.jpg", "Q012": "media/1993ea85955506ef1f869802.jpg", "Q013": "media/a341792499e335abe1f9df06.jpg", "Q014": "media/5619976d4ed2e2dbc7d2bec3.jpg", "Q015": "media/1c1939049157eccdc7c7a4f9.jpg", "Q016": "media/faded7533452d5894fe7f6a9.jpg", "Q017": "media/fe298bd1272e53e1b8e884eb.jpg", "Q018": "media/1db7e916cf788f408d4c614d.jpg", "Q019": "media/83c8bcad94b6054a44576e46.jpg", "Q020": "media/e741ac6327e5c6fc958ce4d2.jpg", "Q021": "media/09bec4d3d7c5da5c51b5b87f.jpg", "Q022": "media/2150c6cb8cd57760e5b074bd.jpg", "Q023": "media/b4ca174705484f024768e355.jpg", "Q024": "media/b29a41d89577e121db98a623.jpg", "Q025": "media/7d4534d26e9beee7b36e13fe.jpg", "Q026": "media/48d9a6af2dcaf618c800a6cb.jpg", "Q027": "media/9cc7726ee69eb21f5ede657c.jpg", "Q028": "media/9dc6c119d022c7099e49e579.jpg", "Q030": "media/4ea833930f1ce42763199a0d.jpg", "Q031": "media/512c8066d88fa8f682b7035f.jpg", "Q032": "media/4ac09d797fed58073c4b8348.jpg", "Q033": "media/de301d391986c67db04b47b9.jpg", "Q034": "media/1d3b75e6bea7e063170b47b4.jpg", "Q035": "media/1873a895faa44d73f704f134.jpg", "Q037": "media/a494019f7e01ca5a22d22373.jpg", "Q038": "media/21380e63542d35237c514983.jpg", "Q039": "media/43b3f80794ed23d605c93930.jpg", "Q040": "media/34585a57890654ac8fb97152.jpg", "Q041": "media/df5b7ad71180a238440b7232.jpg", "Q042": "media/c317856cbb4a8f7ead9e4a79.jpg", "Q043": "media/0df2a87b61ffa5369c27f3a3.jpg", "Q044": "media/7b72a2ab949a9330b0a6fc82.jpg", "Q045": "media/d80daa643f2166a05c036c5e.jpg", "Q047": "media/c74aa06dd58f3bcbd715c215.jpg", "Q048": "media/ee67ba454ac1fe2dc03a881b.jpg", "Q049": "media/8c538a35051e754c493e4f48.jpg", "Q050": "media/42477c109f6de3e95c967bd3.jpg", "Q051": "media/66a40f65e7019f6df5328de2.jpg", "Q052": "media/68b5f06f279325a0d568460b.jpg", "Q053": "media/47dd06b132a69ee9dd68f036.jpg", "Q054": "media/d2426b0064cbb842cfdd8681.jpg", "Q055": "media/e988debe6b2682a66fd5e34a.jpg", "Q056": "media/3331b12287db55ab92ba288f.jpg", "Q057": "media/576b94009889b188f8b2ca34.jpg", "Q058": "media/8049074d0f301acdea1cd053.jpg", "Q059": "media/7c302b43393d71958625a829.jpg", "Q061": "media/f4fc2ea0adec9e2be875f8cc.jpg", "Q062": "media/b0b2c80ab22066da6d85ee74.jpg", "Q063": "media/c62f0c714288d0964f96b64d.jpg", "Q065": "media/71dd40c9896b5517c0614d48.jpg", "Q066": "media/4aad4c9529d1c606a1eb413b.jpg"}};
+const {plan,people,guides,photos,fullOrder,fullVersion}={"plan": {"A": ["Q003", "Q006", "Q011", "Q013", "Q018", "Q019", "Q020", "Q024", "Q031", "Q035", "Q038", "Q039", "Q041", "Q044", "Q049", "Q052", "Q054", "Q058", "Q059", "Q065"], "B": ["Q001", "Q005", "Q007", "Q008", "Q010", "Q012", "Q017", "Q023", "Q032", "Q034", "Q037", "Q043", "Q045", "Q047", "Q048", "Q050", "Q053", "Q057", "Q061", "Q063"], "C": ["Q002", "Q004", "Q009", "Q014", "Q015", "Q016", "Q021", "Q025", "Q026", "Q027", "Q028", "Q030", "Q033", "Q040", "Q042", "Q051", "Q055", "Q056", "Q062", "Q066"]}, "people": [{"key": "Vector", "name": "矢量扁平", "detail": "偏好少量干净连贯的路径、边界清楚的色块与节奏鲜明的轮廓；剪纸平面拼接、现代海报或克制漫画也加分；颗粒感与写实笔触会降低吸引力。"}, {"key": "Pop_Art", "name": "波普艺术", "detail": "偏好亮而明确的色块、强烈补色对比、强轮廓、网点印刷感与戏剧化构图；若色彩堆砌却无主次则扣分。"}, {"key": "LEGO", "name": "积木拼装", "detail": "偏好一眼能看出拼装逻辑的几何块面、凸点、接缝、微缩立体感与带光泽的硬表面材质；晕染或松散笔触会减分。"}, {"key": "Line", "name": "线描勾勒", "detail": "偏好以线条交代形体、结构与动势的画面；有节奏的排线、留白和轻淡设色均加分，重在轮廓清晰与空间秩序。"}, {"key": "Poly", "name": "低多边形", "detail": "偏好把形体提炼成清楚的大面、折线与转角，用少量平涂块面交代光影与体积；细碎杂乱纹理会削弱兴趣。"}, {"key": "Origami", "name": "折纸立体", "detail": "偏好纸在折线处转向带来的明暗差、哑光纸感、长短折边与层叠遮挡关系；亮面塑料或过度拥挤背景会减分。"}, {"key": "Oil_Painting", "name": "油画厚涂", "detail": "偏好宽窄有变化的笔触、冷暖明暗交界、层叠铺色感及主次分明的焦点虚实；机械平涂或轮廓处处生硬会减分。"}, {"key": "3D_Chibi", "name": "3D Q版萌系", "detail": "偏好立体微缩玩偶感、紧凑圆润的萌化比例、生动表情与清晰柔和的光影塑形；整体干瘪或写实冷硬会减分。"}, {"key": "Rick_Morty", "name": "怪诞美漫", "detail": "偏好深色轮廓勾出的简洁形体、亮色撞色（如酸绿/紫蓝）、夸张而克制的古怪表情与荒诞科幻反差；柔糯粉彩写实一般不讨喜。"}, {"key": "Ghibli", "name": "吉卜力手绘", "detail": "偏好自然有呼吸感的手绘线、水彩水粉般通透的背景与光影层次、温和日常情绪；对刺眼霓虹或塑料反光较冷淡。"}], "guides": {"Vector": "guide/omni/Vector.webp", "Pop_Art": "guide/omni/Pop_Art.webp", "LEGO": "guide/omni/LEGO.webp", "Line": "guide/omni/Line.webp", "Poly": "guide/omni/Poly.webp", "Origami": "guide/omni/Origami.webp", "Oil_Painting": "guide/omni/Oil_Painting.webp", "3D_Chibi": "guide/omni/3D_Chibi.webp", "Rick_Morty": "guide/omni/Rick_Morty.webp", "Ghibli": "guide/omni/Ghibli.webp"}, "photos": {"Q001": "media/9713beb646564ade23e2cb79.jpg", "Q002": "media/cd447d0343880508d691ac72.jpg", "Q003": "media/1905ba8a4864b1341543a88c.jpg", "Q004": "media/b309f0dcffa4117d6e7f5239.jpg", "Q005": "media/8be5cf3fb6b3519723c74fb8.jpg", "Q006": "media/8d55f0b0468ea1e06278161d.jpg", "Q007": "media/82caf2b516ef3ede137a9388.jpg", "Q008": "media/7b899bb94b3b8ef7db95e69b.jpg", "Q009": "media/d2ade62b9ac97c3ca1b11348.jpg", "Q010": "media/a332fe6e4f206e16502d3a10.jpg", "Q011": "media/c56c556eda454baede4412bf.jpg", "Q012": "media/1993ea85955506ef1f869802.jpg", "Q013": "media/a341792499e335abe1f9df06.jpg", "Q014": "media/5619976d4ed2e2dbc7d2bec3.jpg", "Q015": "media/1c1939049157eccdc7c7a4f9.jpg", "Q016": "media/faded7533452d5894fe7f6a9.jpg", "Q017": "media/fe298bd1272e53e1b8e884eb.jpg", "Q018": "media/1db7e916cf788f408d4c614d.jpg", "Q019": "media/83c8bcad94b6054a44576e46.jpg", "Q020": "media/e741ac6327e5c6fc958ce4d2.jpg", "Q021": "media/09bec4d3d7c5da5c51b5b87f.jpg", "Q022": "media/2150c6cb8cd57760e5b074bd.jpg", "Q023": "media/b4ca174705484f024768e355.jpg", "Q024": "media/b29a41d89577e121db98a623.jpg", "Q025": "media/7d4534d26e9beee7b36e13fe.jpg", "Q026": "media/48d9a6af2dcaf618c800a6cb.jpg", "Q027": "media/9cc7726ee69eb21f5ede657c.jpg", "Q028": "media/9dc6c119d022c7099e49e579.jpg", "Q029": "media/9713beb646564ade23e2cb79.jpg", "Q030": "media/4ea833930f1ce42763199a0d.jpg", "Q031": "media/512c8066d88fa8f682b7035f.jpg", "Q032": "media/4ac09d797fed58073c4b8348.jpg", "Q033": "media/de301d391986c67db04b47b9.jpg", "Q034": "media/1d3b75e6bea7e063170b47b4.jpg", "Q035": "media/1873a895faa44d73f704f134.jpg", "Q036": "media/1905ba8a4864b1341543a88c.jpg", "Q037": "media/a494019f7e01ca5a22d22373.jpg", "Q038": "media/21380e63542d35237c514983.jpg", "Q039": "media/43b3f80794ed23d605c93930.jpg", "Q040": "media/34585a57890654ac8fb97152.jpg", "Q041": "media/df5b7ad71180a238440b7232.jpg", "Q042": "media/c317856cbb4a8f7ead9e4a79.jpg", "Q043": "media/0df2a87b61ffa5369c27f3a3.jpg", "Q044": "media/7b72a2ab949a9330b0a6fc82.jpg", "Q045": "media/d80daa643f2166a05c036c5e.jpg", "Q046": "media/bd64d446a68495dcce84160d.jpg", "Q047": "media/c74aa06dd58f3bcbd715c215.jpg", "Q048": "media/ee67ba454ac1fe2dc03a881b.jpg", "Q049": "media/8c538a35051e754c493e4f48.jpg", "Q050": "media/42477c109f6de3e95c967bd3.jpg", "Q051": "media/66a40f65e7019f6df5328de2.jpg", "Q052": "media/68b5f06f279325a0d568460b.jpg", "Q053": "media/47dd06b132a69ee9dd68f036.jpg", "Q054": "media/d2426b0064cbb842cfdd8681.jpg", "Q055": "media/e988debe6b2682a66fd5e34a.jpg", "Q056": "media/3331b12287db55ab92ba288f.jpg", "Q057": "media/576b94009889b188f8b2ca34.jpg", "Q058": "media/8049074d0f301acdea1cd053.jpg", "Q059": "media/7c302b43393d71958625a829.jpg", "Q060": "media/43b3f80794ed23d605c93930.jpg", "Q061": "media/f4fc2ea0adec9e2be875f8cc.jpg", "Q062": "media/b0b2c80ab22066da6d85ee74.jpg", "Q063": "media/c62f0c714288d0964f96b64d.jpg", "Q064": "media/4ac09d797fed58073c4b8348.jpg", "Q065": "media/71dd40c9896b5517c0614d48.jpg", "Q066": "media/4aad4c9529d1c606a1eb413b.jpg", "Q067": "media/8be5cf3fb6b3519723c74fb8.jpg"}, "fullOrder": ["Q001", "Q002", "Q003", "Q004", "Q005", "Q006", "Q007", "Q008", "Q009", "Q010", "Q011", "Q012", "Q013", "Q014", "Q015", "Q016", "Q017", "Q018", "Q019", "Q020", "Q021", "Q022", "Q023", "Q024", "Q025", "Q026", "Q027", "Q028", "Q029", "Q030", "Q031", "Q032", "Q033", "Q034", "Q035", "Q036", "Q037", "Q038", "Q039", "Q040", "Q041", "Q042", "Q043", "Q044", "Q045", "Q046", "Q047", "Q048", "Q049", "Q050", "Q051", "Q052", "Q053", "Q054", "Q055", "Q056", "Q057", "Q058", "Q059", "Q060", "Q061", "Q062", "Q063", "Q064", "Q065", "Q066", "Q067"], "fullVersion": "598cf7fd818febf44ad9"};
 const $=id=>document.getElementById(id);
 const version='vp60-short-v1';
 const storeKey='survey-online-'+version;
+const fullKey='survey-online-vp60-full-v1';
+const draftKeys={short:storeKey,full:fullKey};
+const isFull=()=>state.form==='full';
+const currentVersion=()=>isFull()?fullVersion:version;
 const endpoint='https://1530049182-iflgje1bx5.ap-hongkong.tencentscf.com';
 async function request(action,fields,timeout){
   const controller=new AbortController();
@@ -183,7 +199,7 @@ async function request(action,fields,timeout){
     const response=await fetch(endpoint,{
       method:'POST',headers:{'Content-Type':'application/json'},
       credentials:'omit',redirect:'error',signal:controller.signal,
-      body:JSON.stringify({action,study_id:version,participant_id:state.pid,...fields})
+      body:JSON.stringify({action,study_id:currentVersion(),participant_id:state.pid,...fields})
     });
     if(!response.ok)throw Error('HTTP '+response.status);
     const data=await response.json();
@@ -197,7 +213,7 @@ function randomBelow(n){
   do{crypto.getRandomValues(a)}while(a[0]>=2**32-2**32%n);
   return a[0]%n;
 }
-function start(form){
+function shortTrials(form){
   const ids=plan[form].slice();
   for(let i=ids.length-1;i>0;i--){
     const j=randomBelow(i+1);
@@ -210,10 +226,26 @@ function start(form){
     const [repeat]=pool.splice(randomBelow(pool.length),1);
     trials.splice(pos,0,{id,repeat});
   }
-  return {pid:state.pid,form,trials,idx:0,answers:{},times:{},started:true,done:false,submitted:false};
+  return trials;
 }
-function readState(){
-  try{return JSON.parse(localStorage.getItem(storeKey))}catch{return null}
+const memory={};
+let local=true;
+function readState(mode){
+  if(local){
+    try{memory[mode]=JSON.parse(localStorage.getItem(draftKeys[mode]))}
+    catch{local=false;$('warning').hidden=false}
+  }
+  return memory[mode];
+}
+function submitted(){
+  for(const mode of ['short','full']){
+    const draft=readState(mode);
+    if(draft?.submitted)return draft;
+  }
+}
+function blank(mode){
+  const pid='anon-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>x.toString(16).padStart(2,'0')).join('');
+  return {pid,form:mode==='full'?'full':null,started:false};
 }
 async function oncePerBrowser(task){
   let entered=false;
@@ -227,20 +259,19 @@ async function oncePerBrowser(task){
   }
   return task();
 }
-let state=readState();
-if(!state){
-  const pid='anon-'+Array.from(crypto.getRandomValues(new Uint8Array(10)),x=>x.toString(16).padStart(2,'0')).join('');
-  state={pid,started:false};
-}
+let state=null;
 function save(){
+  if(!state)return;
+  const mode=isFull()?'full':'short';
+  const current=readState(mode);
+  if(current?.submitted||current?.started&&!state.started)return;
+  memory[mode]=state;
+  if(!local)return;
   try{
-    const current=readState();
-    if((current?.submitted&&!state.submitted)||(current?.started&&!state.started))return;
-    localStorage.setItem(storeKey,JSON.stringify(state));
+    localStorage.setItem(draftKeys[mode],JSON.stringify(state));
   }
-  catch{$('warning').hidden=false}
+  catch{local=false;$('warning').hidden=false}
 }
-save();
 let opened=null, savedY=0, ready=false;
 function timeNow(){
   if(opened!==null){
@@ -252,8 +283,11 @@ function timeNow(){
 function timer(){
   if(opened===null && ready && !$('study').hidden && !$('viewer').open && !document.hidden)opened=performance.now();
 }
-document.addEventListener('visibilitychange',()=>{timeNow();save();timer()});
-window.addEventListener('pagehide',()=>{timeNow();save()});
+function pause(){
+  if(opened!==null){timeNow();save()}
+}
+document.addEventListener('visibilitychange',()=>{pause();timer()});
+window.addEventListener('pagehide',pause);
 window.addEventListener('pageshow',timer);
 function view(src,title,detail=''){
   timeNow();
@@ -314,39 +348,58 @@ function screen(name){
   for(const id of ['intro','study','end'])$(id).hidden=id!==name;
   window.scrollTo(0,0);
 }
+function updateNotes(){
+  for(const mode of ['full','short']){
+    const draft=readState(mode);
+    const n=mode==='full'?fullOrder.length:23;
+    $(mode+'Note').textContent=draft?.started
+      ?(draft.done?n+' 题 · 待提交':'继续第 '+(draft.idx+1)+' / '+n+' 题')
+      :n+' 题';
+  }
+  $('feedback').textContent=local?'只需提交一份。两种问卷的进度会分别保存。':'只需提交一份。请在本页完成作答。';
+}
 function gallery(){
   savedY=window.scrollY;
-  timeNow();save();
+  pause();
   screen('intro');
   $('step').hidden=true;
   $('resume').hidden=false;
-  $('prefer').textContent='返回第 '+(state.idx+1)+' 题';
-  $('feedback').textContent='每项评 1–10 分，不同观众可以同分。';
-  $('footnote').hidden=true;
+  $('resume').textContent=state.done?'返回提交':'返回第 '+(state.idx+1)+' 题';
+  updateNotes();
 }
-$('prefer').onclick=async()=>{
-  if($('prefer').disabled)return;
-  if(!state.started){
-    $('prefer').disabled=true;
-    $('feedback').textContent='正在分配问卷…';
-    const assign=async()=>{
-      let current=readState();
-      if(current?.started){state=current;return}
-      let form;
-      try{form=(await request('assign',{},5000)).form_id}catch{}
-      current=readState();
-      state=current?.started?current:start(['A','B','C'].includes(form)?form:'ABC'[randomBelow(3)]);
+async function selectMode(mode){
+  if($('prefer').disabled||$('intro').hidden)return;
+  const restoreScroll=state && isFull()===(mode==='full');
+  $('full').disabled=$('prefer').disabled=$('resume').disabled=true;
+  $('feedback').textContent=mode==='short'?'正在打开短卷…':'正在打开全卷…';
+  try{
+    await oncePerBrowser(async()=>{
+      state=submitted()||readState(mode)||blank(mode);
+      if(state.started)return;
       save();
-    };
-    await oncePerBrowser(assign);
-    $('prefer').disabled=false;
+      let form='full';
+      if(mode==='short'){
+        try{form=(await request('assign',{},5000)).form_id}catch{}
+        const current=submitted()||readState(mode);
+        if(current?.started){state=current;return}
+        if(!['A','B','C'].includes(form))form='ABC'[randomBelow(3)];
+      }
+      const trials=form==='full'?fullOrder.map(id=>({id})):shortTrials(form);
+      state={pid:state.pid,form,trials,idx:0,answers:{},times:{},started:true,done:false,submitted:false};
+      save();
+    });
+    if(state.done){finish();return}
+    showTrial();
+    if(restoreScroll)window.scrollTo(0,savedY);
+  }finally{
+    $('full').disabled=$('prefer').disabled=$('resume').disabled=false;
   }
-  if(state.done){finish();return}
-  showTrial();
-  window.scrollTo(0,savedY);
-};
+}
+$('full').onclick=()=>selectMode('full');
+$('prefer').onclick=()=>selectMode('short');
 $('review').onclick=gallery;
-$('resume').onclick=()=>$('prefer').click();
+$('switch').onclick=gallery;
+$('resume').onclick=()=>selectMode(isFull()?'full':'short');
 function sync(){
   const arr=state.answers[state.trials[state.idx].id];
   const count=arr.filter(Boolean).length;
@@ -373,7 +426,7 @@ function loadPhoto(){
   img.alt='本题待评分图片';
   $('photo').replaceWith(img);
   img.onload=()=>{
-    if($('photo')!==img)return;
+    if($('photo')!==img||$('study').hidden)return;
     ready=true;
     $('loader').hidden=true;
     $('expand').hidden=false;
@@ -382,7 +435,7 @@ function loadPhoto(){
     if(following)new Image().src=photos[following.repeat||following.id];
   };
   img.onerror=()=>{
-    if($('photo')!==img)return;
+    if($('photo')!==img||$('study').hidden)return;
     $('loading').textContent='题图未加载，请检查网络。';
     $('retry').hidden=false;
   };
@@ -399,8 +452,12 @@ function showTrial(){
   $('step').textContent='第 '+(state.idx+1)+' / '+state.trials.length+' 题';
   $('back').disabled=state.idx===0;
   $('next').textContent=state.idx===state.trials.length-1?'完成评分':'下一题 →';
-  $('prompt').className=id==='Q022'?'check':'';
-  $('prompt').textContent=id==='Q022'?'指令题 · 请把本题全部 10 项都选为 3 分。':'这十类观众各有多喜欢这张图？';
+  const instruction={
+    Q022:'指令题 · 请把本题全部 10 项都选为 3 分。',
+    Q046:'指令题 · 请把「油画厚涂」选为 9 分，其余 9 项全部选为 2 分。'
+  }[id];
+  $('prompt').className=instruction?'check':'';
+  $('prompt').textContent=instruction||'这十类观众各有多喜欢这张图？';
   for(const row of $('rows').children)row.classList.remove('missing');
   save();loadPhoto();
 }
@@ -428,15 +485,18 @@ function finish(){
   save();screen('end');
   $('step').hidden=false;
   $('resume').hidden=true;
-  $('step').textContent=state.submitted?'已提交':'已完成 23 / 23 题';
-  $('submit').hidden=$('edit').hidden=!!state.submitted;
-  $('result').textContent=state.submitted?'提交成功，谢谢你的参与':'23 题已全部完成';
+  const count=state.trials.length;
+  $('step').textContent=state.submitted?'已提交':'已完成 '+count+' / '+count+' 题';
+  $('submit').hidden=$('edit').hidden=$('switch').hidden=!!state.submitted;
+  $('submit').textContent='在线提交答卷';
+  $('result').textContent=state.submitted?'提交成功，谢谢你的参与':count+' 题已全部完成';
   $('message').className='';
   $('message').textContent=state.submitted?'研究者已收到你的匿名答卷。可以关闭页面，也可以下载备份。':'请点击下方按钮提交答卷。研究者将收到匿名编号、卷号、题号、用时和评分。你也可以下载一份备份。';
 }
 $('edit').onclick=()=>{if(!state.submitted){state.done=false;showTrial()}};
 function makeCSV(){
-  const rows=[['study_id','participant_id','trial_id','elapsed_ms',...people.map(p=>p.key),'form_id','repeat_of']];
+  const rows=[['study_id','participant_id','trial_id','elapsed_ms',...people.map(p=>p.key)]];
+  if(!isFull())rows[0].push('form_id','repeat_of');
   for(const {id,repeat} of state.trials){
     const values=state.answers[id];
     if(!values||values.length!==10||!values.every(x=>Number.isInteger(x)&&x>=1&&x<=10)){
@@ -444,7 +504,9 @@ function makeCSV(){
       state.done=false;
       showTrial();return;
     }
-    rows.push([version,state.pid,id,state.times[id]||0,...values,state.form,repeat||'']);
+    const row=[currentVersion(),state.pid,id,state.times[id]||0,...values];
+    if(!isFull())row.push(state.form,repeat||'');
+    rows.push(row);
   }
   return rows.map(r=>r.join(',')).join('\r\n')+'\r\n';
 }
@@ -452,14 +514,14 @@ $('submit').onclick=async()=>{
   if(!state.done || state.submitted || $('submit').disabled)return;
   const csv=makeCSV();
   if(!csv)return;
-  $('submit').disabled=$('edit').disabled=true;
+  $('submit').disabled=$('edit').disabled=$('switch').disabled=true;
   $('message').className='';
   $('message').textContent='正在提交，请稍候…';
   try{
     const send=async()=>{
-      const current=readState();
-      if(current?.submitted){state=current;return}
-      await request('submit',{form_id:state.form,csv},25000);
+      const current=submitted();
+      if(current){state=current;return}
+      await request('submit',isFull()?{csv}:{form_id:state.form,csv},25000);
       state.submitted=true;
       save();
     };
@@ -470,7 +532,7 @@ $('submit').onclick=async()=>{
     $('message').textContent='暂未确认提交成功。请检查网络后重试，或下载 CSV 备份交给研究者。';
     $('submit').textContent='重新提交';
   }finally{
-    $('submit').disabled=$('edit').disabled=false;
+    $('submit').disabled=$('edit').disabled=$('switch').disabled=false;
   }
 };
 $('download').onclick=()=>{
@@ -478,26 +540,26 @@ $('download').onclick=()=>{
   if(!body)return;
   const csv='\uFEFF'+body;
   const a=document.createElement('a');
-  a.download=version+'-'+state.form+'-'+state.pid+'.csv';
+  a.download=currentVersion()+'-'+state.form+'-'+state.pid+'.csv';
   a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
 };
 function restoreSubmitted(){
-  if(state.submitted)return;
-  const current=readState();
-  if(current?.submitted){
+  if(state?.submitted)return;
+  const current=submitted();
+  if(current){
     opened=null;
     state=current;
     $('viewer').close();
     finish();
-  }
+  }else if(!$('intro').hidden&&!$('prefer').disabled)updateNotes();
 }
 window.addEventListener('storage',event=>{
-  if(event.key===storeKey)restoreSubmitted();
+  if(Object.values(draftKeys).includes(event.key))restoreSubmitted();
 });
 window.addEventListener('pageshow',restoreSubmitted);
-if(state.done)finish();else if(state.started)showTrial();
+restoreSubmitted();
 </script>
 </body>
 </html>
